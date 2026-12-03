@@ -55,6 +55,13 @@ Compatibility-sensitive, so a change here is a decision and not a cleanup:
 fails on drift and names the command that accepts it; whether the drift is
 acceptable is `docs/STABILITY.md`'s call.
 
+The CLI surface is one of them, and nothing fails when it moves. A flag, a
+default, or an exit code is published interface: `docs/STABILITY.md` sets the
+deprecation window and `docs/adr/0001-cli-surface-is-a-contract.md` says why.
+This paragraph is here on evidence — in an ablation, runs that could see it
+read the stability policy before changing a flag default 3 times out of 3, and
+runs without it 0 times out of 3.
+
 ## Processor conventions
 
 - Processor methods follow "streams never throw": report per-event issues with

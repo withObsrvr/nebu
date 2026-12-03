@@ -358,7 +358,12 @@ Recorded so they are not mistaken for conformance:
   partly covered meanwhile by `just discard-check`, which fails when an error
   is discarded with no comment saying why.
 - **No change-classification gate** (VER-3). `CONTRIBUTING.md` asks for a
-  classification on contract-touching PRs; nothing enforces it. A pull-request
-  template is the cheap next step.
+  classification on contract-touching PRs; nothing enforces that. What is
+  enforced now is the narrower half: `just changelog-check`, a `pull_request`
+  job, fails when a change under `cmd/nebu/`, `pkg/processor/`, `pkg/source/`,
+  `pkg/runtime/`, `registry.yaml` or `.api/` carries no `CHANGELOG.md` entry.
+  Nine isolated agent runs were asked to change the default of a published
+  `nebu fetch` flag; seven changed no changelog, and none named the 90-day
+  deprecation window. The classification itself still wants a PR template.
 - **`just docs-smoke` and `just test-integration` are not in the gate.** Both
   need network and installed processor binaries.

@@ -71,6 +71,24 @@ jobs:
       - name: Run merge gate
         run: just ci
 
+  changelog:
+    name: Changelog entry for interface changes
+    runs-on: ubuntu-latest
+    # Only a pull request has a base to compare against. A push to main has
+    # already merged, and comparing it to itself would pass by doing nothing.
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Require a changelog entry
+        run: |
+          git fetch --no-tags origin \
+            "${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
+          python3 scripts/check-changelog.py "origin/${{ github.base_ref }}"
+
   govulncheck:
     name: Vulnerability scan
     runs-on: ubuntu-latest

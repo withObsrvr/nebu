@@ -122,6 +122,11 @@ vet:
 stream-owner-check:
     python3 scripts/check-ledger-stream-owners.py
 
+# Takes the base ref to compare against; CI passes the pull request's base.
+# Fail if a change to a published interface carries no changelog entry.
+changelog-check base="origin/main":
+    python3 scripts/check-changelog.py {{base}}
+
 # Fail if an error is discarded without a comment saying why.
 discard-check:
     python3 scripts/check-discarded-errors.py
