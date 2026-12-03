@@ -6,6 +6,14 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+### Added
+
+- **Three rules that were only prose are now checks, and the prose is gone.** `just discard-check` fails when an error is discarded with no comment saying why — the half of "never ignore returned errors" that is specific to this repo, enforceable without `golangci-lint`, which cannot run in the dev shell at all (built against an older Go than `go.mod` targets, so it refuses to start). `just secret-scan` runs `gitleaks` over the tree, and CI installs the same pinned version the dev shell resolves to, because a scanner that skips itself when missing would have passed the gate by doing nothing. `TestBuiltInProcessorNamesMatchTheirBinaries` checks that each registry name is kebab-case and matches the binary `go install` would produce from its `module_package`; a mismatch there means `nebu install <name>` puts a differently named binary on PATH, which nothing would notice until someone ran it. Both recipes are in `just ci`.
+
+### Changed
+
+- **`AGENTS.md` is 45% smaller (9,499 → 5,196 bytes) and no longer restates what `just` and CI already enforce.** Removed: the recipe list (`just` alone prints it), the `--describe-json` requirements and the `_schema`/`_nebu_version` rule (covered by `describe_contract_test.go`, `envelope_test.go` and `docs-smoke`), the kebab-case rule and the two general rules now gated, and nineteen rows of a table whose only purpose was its "Enforced by" column. What remains is the five rules nothing can check, each with the reason it stayed prose. The file is in context for every agent turn, so its size is a per-turn cost paid whether or not it is read.
+
 ## v0.8.0
 
 ### Added

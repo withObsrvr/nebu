@@ -51,8 +51,23 @@ jobs:
         with:
           just-version: '1.43.1'
 
-      # fmt-check, vet, build, test -race -short, api-check. Kept as one
-      # just invocation so the local command and the gate cannot diverge.
+      # `just secret-scan` skips itself when gitleaks is missing, so the
+      # gate has to provide it or the check passes by doing nothing.
+      - name: Install gitleaks
+        run: |
+          set -euo pipefail
+          # Pinned to the version the Nix dev shell resolves to, so the gate
+          # and a local `just ci` scan with the same rules.
+          version=8.30.1
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${version}/gitleaks_${version}_linux_x64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP/bin" gitleaks
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/bin/gitleaks" version
+
+      # fmt-check, vet, build, test -race -short, api-check, and the
+      # discard/secret checks. Kept as one just invocation so the local
+      # command and the gate cannot diverge.
       - name: Run merge gate
         run: just ci
 

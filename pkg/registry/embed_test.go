@@ -2,6 +2,8 @@ package registry
 
 import (
 	_ "embed"
+	"path"
+	"regexp"
 	"testing"
 )
 
@@ -113,5 +115,38 @@ func TestListProcessorNames_Empty(t *testing.T) {
 
 	if len(names) != 0 {
 		t.Errorf("Expected empty slice for empty registry, got %d entries", len(names))
+	}
+}
+
+// TestBuiltInProcessorNamesMatchTheirBinaries enforces what AGENTS.md used to
+// only assert: processor binary names are kebab-case and match their registry
+// names. `go install` names the binary after the last segment of the module
+// package, so a mismatch there means `nebu install <name>` puts a differently
+// named binary on PATH — and nothing would notice until someone ran it.
+func TestBuiltInProcessorNamesMatchTheirBinaries(t *testing.T) {
+	reg, err := LoadFromBytes(embeddedRegistry)
+	if err != nil {
+		t.Fatalf("parse built-in registry: %v", err)
+	}
+
+	kebab := regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+	for _, proc := range reg.Processors {
+		t.Run(proc.Name, func(t *testing.T) {
+			if !kebab.MatchString(proc.Name) {
+				t.Errorf("registry name %q is not kebab-case", proc.Name)
+			}
+			if proc.Location.ModulePackage == "" {
+				t.Fatalf("processor %q has no module_package; `nebu install` cannot build it", proc.Name)
+			}
+			if binary := path.Base(proc.Location.ModulePackage); binary != proc.Name {
+				t.Errorf("module_package %q installs a binary named %q, want %q",
+					proc.Location.ModulePackage, binary, proc.Name)
+			}
+			if proc.Location.Path != "" {
+				if dir := path.Base(proc.Location.Path); dir != proc.Name {
+					t.Errorf("location.path %q is directory %q, want %q", proc.Location.Path, dir, proc.Name)
+				}
+			}
+		})
 	}
 }
