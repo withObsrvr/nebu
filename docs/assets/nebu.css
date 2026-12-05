@@ -9,40 +9,43 @@
 /* ---- Tokens ------------------------------------------------------------ */
 
 :root {
-  --bg: #141413;
-  --panel: #1c1c1a;
-  --code: #0f0f0e;
-  --line: #2e2d2a;
-  --fg: #ebe9e4;
-  --muted: #a8a49c;
-  --accent: #ff8a5c;
-  --teal: #6fd3c5;
-  --btn-bg: #ff7f50;
-  --btn-fg: #1d0e07;
-  --code-fg: #e4e1da;
-
-  --font-sans: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-
-  color-scheme: dark;
+  --bg: #fafaf8;
+  --panel: #f4f4f0;
+  --well: #efefea;
+  --raised: #fff;
+  --line: #e8e8e4;
+  --fg: #1a1a1a;
+  --muted: #5c5c58;
+  --accent: #b8431a;
+  --accent-ink: #e05e2b;
+  --teal: #1f4e5f;
+  --btn-bg: #b8431a;
+  --btn-fg: #fff;
+  --code: #fff;
+  --code-fg: #1a1a1a;
+  --font-sans: "IBM Plex Sans", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: light) {
+@media (prefers-color-scheme: dark) {
   :root {
-    --bg: #fbfaf7;
-    --panel: #f4f2ed;
-    --code: #f4f2ed;
-    --line: #e0ddd5;
-    --fg: #1d1c1a;
-    --muted: #5e5b54;
-    --accent: #b4431b;
-    --teal: #0d6b61;
-    --btn-bg: #b4431b;
-    --btn-fg: #ffffff;
-    --code-fg: #1d1c1a;
-    color-scheme: light;
+    --bg: #141416; --panel: #1c1c1f; --well: #212124; --raised: #1c1c1f;
+    --line: #2a2a2e; --fg: #ecece7; --muted: #a9a9a4;
+    --accent: #ff9e78; --accent-ink: #ff9e78; --teal: #7fb2c4;
+    --btn-bg: #ff9e78; --btn-fg: #1a1a1a; --code: #1c1c1f; --code-fg: #e6e6e1;
+    color-scheme: dark;
   }
 }
+
+@font-face { font-family: "IBM Plex Sans"; src: url("fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("fonts/ibm-plex-sans-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("fonts/ibm-plex-sans-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("fonts/ibm-plex-mono-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("fonts/ibm-plex-mono-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 
 /* ---- Base -------------------------------------------------------------- */
 
@@ -260,9 +263,9 @@ a:hover { color: var(--fg); text-decoration: underline; }
 
 .sidebar__link { color: var(--muted); padding: 5px 10px; border-radius: 6px; }
 .sidebar__link.is-current {
-  color: var(--accent);
+  color: var(--fg);
   font-weight: 500;
-  background: var(--panel);
+  background: transparent;
 }
 
 .content {
@@ -334,6 +337,29 @@ h1, h2, h3 { overflow-wrap: anywhere; }
 }
 .site-footer a { color: var(--muted); }
 .site-footer__links { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+
+/* OBSRVR Docs system: narrow, quiet article layout with hairline surfaces. */
+body { line-height: 1.5; }
+.layout { max-width: 1240px; gap: 0 64px; }
+.sidebar { flex: 0 0 248px; padding-top: 48px; gap: 24px; }
+.sidebar__title { font: 500 12px/16px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sidebar__link { padding: 4px 0; border-radius: 0; font-size: 14.5px; line-height: 20px; }
+.sidebar__link.is-current { font-weight: 600; }
+.content { flex: 0 1 720px; max-width: 720px; padding-top: 48px; gap: 48px; font-size: 15.5px; line-height: 23px; }
+.content h1 { font-size: 28px; line-height: 34px; font-weight: 400; letter-spacing: -.01em; }
+.content h2 { font-size: 18px; line-height: 26px; font-weight: 500; letter-spacing: 0; }
+.content h3, .content h3.h3-sm { font-size: 15.5px; line-height: 23px; font-weight: 600; }
+.eyebrow { font: 500 12px/16px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.lede { color: var(--muted); font-size: 19px; line-height: 31px; }
+.ic { color: var(--fg); background: var(--well); border: 0; border-radius: 4px; font-size: 13px; }
+.code-block { background: var(--raised); border-color: var(--line); border-radius: 8px; }
+.code-block__pre { color: var(--fg); font-size: 13.5px; line-height: 23px; }
+.card, .panel, .entry { background: var(--panel); border-color: var(--line); border-radius: 8px; }
+.card { padding: 20px 24px; }
+.card__title { font-size: 17px; }
+.toc { border: 0; border-left: 1px solid var(--line); border-radius: 0; padding: 4px 0 4px 16px; }
+.site-nav__link.is-current { color: var(--fg); }
+.search { border-radius: 999px; }
 
 /* ---- Inline code ------------------------------------------------------- */
 
@@ -647,3 +673,34 @@ h1, h2, h3 { overflow-wrap: anywhere; }
 }
 .flow__stage-name { flex: 0 0 240px; font-weight: 600; color: var(--accent); }
 .flow__stage-items { flex: 1 1 260px; font-family: var(--font-mono); font-size: 13px; }
+
+/* Final component values aligned to OBSRVR Docs after legacy base rules. */
+.sidebar__link.is-current { color: var(--fg); background: transparent; font-weight: 600; }
+.content { flex: 0 1 720px; max-width: 720px; gap: 48px; font-size: 15.5px; line-height: 23px; }
+.content h1 { font-size: 28px; line-height: 34px; font-weight: 400; }
+.content h2 { font-size: 18px; line-height: 26px; font-weight: 500; }
+.content h3, .content h3.h3-sm { font-size: 15.5px; line-height: 23px; font-weight: 600; }
+.card, .panel, .entry { background: var(--panel); border-color: var(--line); border-radius: 8px; }
+.code-block { background: var(--raised); border-color: var(--line); border-radius: 8px; }
+.code-block__pre { color: var(--fg); font-size: 13.5px; line-height: 23px; }
+/* Product navigation lives with the docs index, as in OBSRVR Docs. */
+.site-header { display: none; }
+.sidebar { align-self: flex-start; }
+.brand { min-height: 32px; margin-bottom: 4px; }
+.brand__name { font-size: 15px; font-weight: 700; letter-spacing: .12em; }
+.brand__version { border: 0; padding: 1px 0; }
+.sidebar__primary { display: flex; flex-direction: column; gap: 2px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.sidebar__primary .sidebar__link { color: var(--muted); }
+.sidebar__primary .sidebar__link:hover, .sidebar > .sidebar__link:hover { color: var(--fg); }
+.sidebar .search { order: 1; width: 100%; flex-basis: auto; margin: 4px 0; }
+.sidebar__primary { order: 2; }
+.sidebar > .stack { order: 3; }
+.sidebar > .sidebar__link { order: 4; }
+.sidebar .brand { order: 0; }
+@media (max-width: 860px) {
+  .layout { display: block; }
+  .sidebar { width: 100%; padding: 20px 0 16px; gap: 14px; }
+  .sidebar__primary { flex-direction: row; flex-wrap: wrap; gap: 4px 18px; padding-bottom: 12px; }
+  .sidebar .search { max-width: 360px; }
+  .content { width: 100%; max-width: 720px; padding: 28px 0 48px; }
+}

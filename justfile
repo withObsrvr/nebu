@@ -37,7 +37,7 @@ default:
 # surface fast. Run this before pushing.
 
 # Run every check the CI merge gate enforces.
-ci: fmt-check vet build test-short api-check toolchain-check stream-owner-check
+ci: fmt-check vet build test-short api-check toolchain-check stream-owner-check discard-check secret-scan
     @echo "✓ CI checks passed"
 
 alias all := everything
@@ -121,6 +121,27 @@ vet:
 # Fail when a new package builds its own ledger stream.
 stream-owner-check:
     python3 scripts/check-ledger-stream-owners.py
+
+# Takes the base ref to compare against; CI passes the pull request's base.
+# Fail if a change to a published interface carries no changelog entry.
+changelog-check base="origin/main":
+    python3 scripts/check-changelog.py {{base}}
+
+# Fail if an error is discarded without a comment saying why.
+discard-check:
+    python3 scripts/check-discarded-errors.py
+
+# Fail if a credential is committed anywhere in the tree.
+# gitleaks comes from the dev shell; CI installs it as a step.
+secret-scan:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if ! command -v gitleaks > /dev/null; then
+        echo "WARNING: gitleaks not found; skipping the secret scan."
+        echo "It is provided by the dev shell — run 'direnv allow' or 'nix develop'."
+        exit 0
+    fi
+    gitleaks dir . --no-banner --redact
 
 # Fail if go.work and go.mod disagree on the Go toolchain.
 toolchain-check:

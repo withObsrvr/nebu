@@ -67,6 +67,7 @@
             # Utilities
             jq
             git
+            gitleaks # `just secret-scan`, part of the merge gate
           ];
 
           shellHook = ''

@@ -343,16 +343,27 @@ Recorded so they are not mistaken for conformance:
   local build ran go1.26.10 and `govulncheck ./...` reported one reachable
   vulnerability against a passing merge gate. `just toolchain-check`, part of
   `just ci`, now fails when the two files disagree.
-- **Secret scanning is not in the gate** (SEC-6, and part of the §9 merge gate).
-  The intended route is GitHub's native secret scanning with push protection,
-  which is free for public repositories and is a repository-settings change
-  rather than a workflow. It has not been enabled yet.
+- **Push protection is not enabled** (SEC-6). `just secret-scan` runs
+  `gitleaks` over the whole tree as part of `just ci`, so a committed
+  credential now fails the merge gate. What is still missing is GitHub's
+  native secret scanning with push protection, which rejects the push itself
+  rather than the PR; it is free for public repositories and is a
+  repository-settings change rather than a workflow.
 - **`golangci-lint` is not in the gate** (§9 names `staticcheck` or
-  `golangci-lint`). It is now provided by the dev shell and `just lint` runs it,
-  but its findings are untriaged and wiring it in today would block every PR.
-  Triage, then add.
+  `golangci-lint`). Two reasons now. Its findings were never triaged, so
+  wiring it in would block every PR; and the dev shell's binary no longer
+  starts at all — it is built against an older Go than `go.mod` targets and
+  exits with "the Go language version used to build golangci-lint is lower
+  than the targeted Go version". The errcheck rule it would have brought is
+  partly covered meanwhile by `just discard-check`, which fails when an error
+  is discarded with no comment saying why.
 - **No change-classification gate** (VER-3). `CONTRIBUTING.md` asks for a
-  classification on contract-touching PRs; nothing enforces it. A pull-request
-  template is the cheap next step.
+  classification on contract-touching PRs; nothing enforces that. What is
+  enforced now is the narrower half: `just changelog-check`, a `pull_request`
+  job, fails when a change under `cmd/nebu/`, `pkg/processor/`, `pkg/source/`,
+  `pkg/runtime/`, `registry.yaml` or `.api/` carries no `CHANGELOG.md` entry.
+  Nine isolated agent runs were asked to change the default of a published
+  `nebu fetch` flag; seven changed no changelog, and none named the 90-day
+  deprecation window. The classification itself still wants a PR template.
 - **`just docs-smoke` and `just test-integration` are not in the gate.** Both
   need network and installed processor binaries.

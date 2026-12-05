@@ -83,6 +83,8 @@ func main() {
 	defer func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
+		// Shutdown's error only reports that a connection was still open
+		// when the deadline passed; the process is exiting either way.
 		_ = srv.Shutdown(ctx)
 	}()
 	log.Println("metrics: http://localhost:9090/metrics")
