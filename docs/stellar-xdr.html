@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Raw Stellar XDR with nebu and stellar-xdr</title>
+<link rel="stylesheet" href="assets/nebu.css">
+</head>
+<body id="top">
+
+<div class="layout">
+<nav aria-label="Documentation" class="sidebar"><a href="index.html" class="brand"><span class="brand__name">nebu</span><span class="brand__version">v0.8.0</span></a><nav aria-label="Product" class="sidebar__primary"><a href="index.html" class="sidebar__link">Docs</a><a href="processors.html" class="sidebar__link">Processors</a><a href="schemas.html" class="sidebar__link">Schemas</a><a href="changelog.html" class="sidebar__link">Changelog</a></nav><label data-search class="search"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><span class="sr-only">Search the docs</span><input type="search" placeholder="Search docs" class="search__input"><span class="search__kbd">⌘K</span></label><a href="https://github.com/withObsrvr/nebu" class="sidebar__link">GitHub ↗</a><div class="stack gap-2"><div class="sidebar__title">Get started</div><a href="index.html" class="sidebar__link">Introduction</a><a href="quickstart.html" class="sidebar__link">Quickstart</a></div><div class="stack gap-2"><div class="sidebar__title">Guides</div><a href="build-processors.html" class="sidebar__link">Build a processor</a><a href="stellar-xdr.html" aria-current="page" class="sidebar__link is-current">Raw XDR with stellar-xdr</a></div><div class="stack gap-2"><div class="sidebar__title">Reference</div><a href="man.html" class="sidebar__link">nebu(1) man page</a><a href="processors.html" class="sidebar__link">Processors</a><a href="schemas.html" class="sidebar__link">Schemas</a><a href="changelog.html" class="sidebar__link">Changelog</a></div><div class="stack gap-2"><div class="sidebar__title">For agents</div><a href="https://nebu.withobsrvr.com/SKILL.md" class="sidebar__link">SKILL.md</a><a href="https://github.com/withObsrvr/nebu/blob/main/docs/HOOKS.md" class="sidebar__link">Runtime hooks</a></div></nav>
+<main class="content">
+<section class="stack gap-20"><div class="eyebrow">Guides</div>
+<h1>Raw Stellar XDR with nebu and stellar-xdr</h1>
+<p class="lede">Fetch ledger-close records with nebu. Decode and explore them with Stellar’s XDR CLI and familiar Unix tools.</p>
+<p class="measure">Use this path when you want to inspect raw ledger data, answer a bounded question, or prototype an analysis without first writing a nebu processor. <code class="ic">nebu</code> fetches XDR; <code class="ic">stellar-xdr</code> decodes it; tools such as <code class="ic">jq</code> shape and aggregate the resulting JSON.</p>
+<nav aria-label="On this page" class="toc"><span class="muted">On this page</span><a href="#roles" class="fg">What each tool does</a><a href="#install" class="fg">Install stellar-xdr</a><a href="#first-pipe" class="fg">First decode</a><a href="#recipes" class="fg">Useful analyses</a><a href="#boundaries" class="fg">Know the boundaries</a><a href="#next" class="fg">Next</a></nav></section>
+
+<section class="stack gap-16"><h2 id="roles">What each tool does</h2>
+<div class="table-wrap"><table class="table" style="min-width: 520px"><thead><tr><th scope="col">Tool</th><th scope="col">Role</th></tr></thead><tbody><tr><td class="mono nowrap">nebu fetch</td><td class="muted">Reads a bounded ledger range from RPC or an archive and writes raw <code class="ic">LedgerCloseMeta</code> XDR to stdout.</td></tr><tr><td class="mono nowrap">stellar-xdr</td><td class="muted">Decodes XDR values. It does not fetch ledgers or interpret the data as an indexer.</td></tr><tr><td class="mono nowrap">jq</td><td class="muted">Selects fields and summarizes the decoded JSON. Add other CLI tools after decoding when they fit the question.</td></tr></tbody></table></div>
+<p class="measure">The pipe keeps the responsibilities clear: nebu handles data access, stellar-xdr handles decoding, and the final command handles your analysis.</p></section>
+
+<section class="stack gap-16"><h2 id="install">Install stellar-xdr</h2>
+<p class="measure"><code class="ic">stellar-xdr</code> is a separate Rust CLI from the Stellar XDR project; it is not bundled with nebu. Install its CLI feature with Cargo:</p>
+<div data-code class="code-block"><div class="code-block__head"><span class="code-block__label">Shell</span><button type="button" data-copy class="copy-btn">Copy</button></div><pre class="code-block__pre">cargo install --locked stellar-xdr --features cli
+export PATH="$HOME/.cargo/bin:$PATH"
+command -v stellar-xdr</pre></div>
+<p class="measure small muted">Cargo needs a Rust toolchain. Its default binary location is <code class="ic">~/.cargo/bin</code>. See the <a href="https://github.com/stellar/rs-stellar-xdr#cli">upstream CLI instructions</a> for current install options.</p></section>
+
+<section class="stack gap-16"><h2 id="first-pipe">Fetch and decode</h2>
+<p class="measure">Decode a bounded range as a stream of JSON values:</p>
+<div data-code class="code-block"><div class="code-block__head"><span class="code-block__label">Shell</span><button type="button" data-copy class="copy-btn">Copy</button></div><pre class="code-block__pre">nebu fetch 60200000 60200009 \
+  | stellar-xdr decode --type LedgerCloseMeta --input stream --output json \
+  | jq -s 'map((.v0 // .v1 // .v2) | keys)'</pre></div>
+<p class="measure"><code class="ic">--type LedgerCloseMeta</code> names the XDR value to decode. <code class="ic">--input stream</code> reads successive ledger records from stdin. The decoded record is a versioned union—commonly <code class="ic">v0</code>, <code class="ic">v1</code>, or <code class="ic">v2</code>—so inspect its keys before writing a filter.</p>
+<p class="measure"><code class="ic">jq -s</code> collects the stream into an array, which is useful for totals and per-ledger summaries. It also keeps the whole range in memory; use bounded ranges when slurping large results.</p></section>
+
+<section class="stack gap-16"><h2 id="recipes">Useful analyses</h2>
+<div class="stack gap-10"><h3>Transactions per ledger</h3>
+<p class="measure small muted">Each <code class="ic">tx_processing</code> item records one transaction’s processing result.</p>
+<div data-code class="code-block"><div class="code-block__head"><span class="code-block__label">Shell · jq</span><button type="button" data-copy class="copy-btn">Copy</button></div><pre class="code-block__pre">nebu fetch 60200000 60200009 \
+  | stellar-xdr decode --type LedgerCloseMeta --input stream --output json \
+  | jq -s 'map({ledger: ((.v0 // .v1 // .v2).ledger_header.header.ledger_seq),
+                 transactions: ((.v0 // .v1 // .v2).tx_processing | length)})'</pre></div></div>
+
+<div class="stack gap-10"><h3>Ledger-entry changes by cause</h3>
+<p class="measure small muted">This reproduces Stellar’s published changes example. It counts created, updated, and deleted entries, plus changes attributed to fees, transactions, and operations.</p>
+<div data-code class="code-block"><div class="code-block__head"><span class="code-block__label">Shell · jq</span><button type="button" data-copy class="copy-btn">Copy</button></div><pre class="code-block__pre">nebu fetch 28921599 28921604 \
+  | stellar-xdr decode --type LedgerCloseMeta --input stream --output json \
+  | jq -s '
+      def categories:
+        {
+          created: (map(select(has("created") or has("restored"))) | length),
+          updated: (map(select(has("updated"))) | length),
+          deleted: (map(select(has("removed"))) | length)
+        };
+      def transaction_changes:
+        if has("tx_changes") then .tx_changes
+        else ((.tx_changes_before // []) + (.tx_changes_after // []))
+        end;
+      [.[] | (.v0 // .v1 // .v2) as $ledger |
+        [$ledger.tx_processing[] | .fee_processing[]?] as $fee |
+        [$ledger.tx_processing[] as $tx |
+          ($tx.tx_apply_processing | to_entries[0].value)
+          | transaction_changes[]?] as $tx_changes |
+        [$ledger.tx_processing[] as $tx |
+          ($tx.tx_apply_processing | to_entries[0].value)
+          | .operations[]?.changes[]?] as $op_changes |
+        ([$fee[], $tx_changes[], $op_changes[]] | categories) as $counts |
+        {
+          ledger: $ledger.ledger_header.header.ledger_seq,
+          LedgerEntriesCreated: $counts.created,
+          LedgerEntriesUpdated: $counts.updated,
+          LedgerEntriesDeleted: $counts.deleted,
+          FeeRelatedChanges:
+            ($fee | map(select(has("created") or has("updated")
+              or has("removed") or has("restored"))) | length),
+          TxRelatedChanges:
+            ($tx_changes | map(select(has("created") or has("updated")
+              or has("removed") or has("restored"))) | length),
+          OperationRelatedChanges:
+            ($op_changes | map(select(has("created") or has("updated")
+              or has("removed") or has("restored"))) | length)
+        }
+      ]'</pre></div>
+<p class="measure small muted">This command was run against the six-ledger range above; all six results matched the counts in <a href="https://developers.stellar.org/docs/data/indexers/build-your-own/ingest-sdk/examples/changes">Stellar’s example</a>.</p></div>
+</section>
+
+<section class="stack gap-16"><h2 id="boundaries">Know the boundaries</h2>
+<ul class="list gap-8"><li><strong>Decode what was fetched.</strong> <code class="ic">stellar-xdr</code> makes the XDR fields readable; it cannot add data that is not in the record.</li><li><strong>Ledger-close metadata is not a full ledger snapshot.</strong> Transaction and operation changes work well with <code class="ic">nebu fetch</code>. Counting every account, offer, or trustline present at a historical checkpoint requires checkpoint-state data from an archive.</li><li><strong>Start with a small, bounded range.</strong> Inspect the union arm and nested keys with <code class="ic">jq 'keys'</code> before building an aggregation. Protocol versions can use different arms and fields.</li><li><strong>Promote stable pipelines into processors.</strong> Shell tools are great for exploration and one-off analysis. For a maintained pipeline, reusable output schema, or long-running stream, use a nebu processor.</li></ul>
+<p class="measure small muted">For deeper history, configure <code class="ic">nebu fetch --mode archive</code>. See <a href="quickstart.html">Quickstart</a> and the <a href="man.html">nebu(1) reference</a> for source options.</p></section>
+
+<section class="stack gap-16" id="next"><h2>Next</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 16px"><a href="quickstart.html" class="card"><span class="card__title">Quickstart</span><span class="small muted">Install nebu and run your first bounded data pipeline.</span><span class="card__cta">Get started →</span></a><a href="build-processors.html" class="card"><span class="card__title">Build a processor</span><span class="small muted">Turn a successful analysis into a reusable binary.</span><span class="card__cta">Build guide →</span></a></div></section>
+
+<footer class="site-footer"><span>nebu v0.8.0</span><div class="site-footer__links"><a href="processors.html" class="muted">Processors</a><a href="schemas.html" class="muted">Schemas</a><a href="changelog.html" class="muted">Changelog</a><a href="https://github.com/withObsrvr/nebu" class="muted">GitHub</a></div></footer>
+</main>
+</div>
+<script src="assets/nebu.js"></script>
+</body>
+</html>
