@@ -150,6 +150,23 @@ The same ideas also exist as example standalone processors:
 - `examples/processors/transaction-stats`
 - `examples/processors/ledger-change-stats`
 - `examples/processors/checkpoint-entries`
+- `examples/processors/raw-contract-events`
+
+### `processors/raw-contract-events` — Decode ScVals with `stellar-xdr`
+
+This prototype extracts contract events and their ledger/transaction context,
+but leaves topic and data values as base64 XDR. A shell formatter decodes each
+ScVal with `stellar-xdr`, keeping extraction in the processor and interpretation
+composable with jq:
+
+```bash
+go build -o /tmp/raw-contract-events ./examples/processors/raw-contract-events/cmd/raw-contract-events
+nebu fetch 65869009 65869009 | /tmp/raw-contract-events \
+  | bash examples/processors/raw-contract-events/decode.sh | jq -c .
+```
+
+See [`processors/raw-contract-events`](./processors/raw-contract-events) for
+the output shape and current per-value decoding tradeoff.
 
 ## The Stellar ingest SDK examples, in nebu
 
