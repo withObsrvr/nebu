@@ -4,7 +4,9 @@ package raw_contract_events
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"fmt"
 	"io"
 
@@ -16,6 +18,7 @@ import (
 
 type Event struct {
 	Schema           string   `json:"_schema"`
+	EventID          string   `json:"event_id"`
 	Ledger           uint32   `json:"ledger"`
 	Transaction      string   `json:"transaction"`
 	TransactionIndex uint32   `json:"transaction_index"`
@@ -76,7 +79,9 @@ func (o *Origin) ProcessLedger(ctx context.Context, ledger xdr.LedgerCloseMeta) 
 			}
 		}
 		for opIndex, opEvents := range events.OperationEvents {
-			operationIndex := uint32(opIndex)
+			// SEP-35 operation indexes are one-based, matching Stellar's
+			// token-transfer processor and the public event convention.
+			operationIndex := sep35OperationIndex(opIndex)
 			for eventIndex, event := range opEvents {
 				if !o.emit(ctx, seq, tx, event, "operation", &operationIndex, uint32(eventIndex), "") {
 					return
@@ -84,6 +89,10 @@ func (o *Origin) ProcessLedger(ctx context.Context, ledger xdr.LedgerCloseMeta) 
 			}
 		}
 	}
+}
+
+func sep35OperationIndex(zeroBasedPosition int) uint32 {
+	return uint32(zeroBasedPosition + 1)
 }
 
 // emit serializes only the event's ScVals, retaining enough context to show
@@ -102,7 +111,8 @@ func (o *Origin) emit(ctx context.Context, ledger uint32, tx ingest.LedgerTransa
 		contract, _ = strkey.Encode(strkey.VersionByteContract, event.ContractId[:])
 	}
 	out := &Event{
-		Schema: "example.raw_contract_event.v1", Ledger: ledger,
+		Schema:  "example.raw_contract_event.v1",
+		EventID: eventIdentity(o.passphrase, ledger, tx.Hash.HexString(), scope, operationIndex, stage, eventIndex), Ledger: ledger,
 		Transaction: tx.Hash.HexString(), TransactionIndex: tx.Index,
 		EventScope: scope, OperationIndex: operationIndex, EventIndex: eventIndex,
 		Stage: stage, Successful: tx.Result.Successful(),
@@ -115,6 +125,18 @@ func (o *Origin) emit(ctx context.Context, ledger uint32, tx ingest.LedgerTransa
 	case o.out <- out:
 		return true
 	}
+}
+
+// eventIdentity identifies one emitted event, including the network, scope,
+// and position within that scope. Operation indexes follow SEP-35 (one-based);
+// event indexes are zero-based positions in the corresponding event slice.
+func eventIdentity(passphrase string, ledger uint32, txHash, scope string, operationIndex *uint32, stage string, eventIndex uint32) string {
+	networkID := sha256.Sum256([]byte(passphrase))
+	position := fmt.Sprintf("%s:%s:%d", scope, stage, eventIndex)
+	if scope == "operation" && operationIndex != nil {
+		position = fmt.Sprintf("operation:%d:%d", *operationIndex, eventIndex)
+	}
+	return fmt.Sprintf("%s:%d:%s:%s", hex.EncodeToString(networkID[:]), ledger, txHash, position)
 }
 
 type encodedEvent struct {

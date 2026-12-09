@@ -24,3 +24,11 @@ This is a prototype and currently starts `stellar-xdr` once for each topic and
 data value because the CLI does not accept a stream of separately base64
 encoded values in one invocation. It is useful for bounded ranges and
 exploration; a batch decoder would make large ranges more efficient.
+
+Each record includes an `event_id` scoped by the SHA-256 Stellar network ID,
+ledger, transaction hash, event scope, and event position. Operation indexes
+are one-based per SEP-35, matching `token-transfer`; `event_index` is a
+zero-based position within that operation or transaction-stage event list.
+This makes separately emitted events from the same operation distinguishable
+for replay and storage. The ID identifies the raw event position; decoded
+content does not change its identity.

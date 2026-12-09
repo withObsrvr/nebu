@@ -26,6 +26,7 @@ while IFS= read -r event || [[ -n "$event" ]]; do
     ($first_topic | keys[0] // "") as $topic_kind |
     {
       ledger: $event.ledger,
+      event_id: $event.event_id,
       transaction: $event.transaction,
       transaction_index: $event.transaction_index,
       event_scope: $event.event_scope,
