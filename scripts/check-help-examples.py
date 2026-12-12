@@ -14,8 +14,8 @@ never looked at.
 
 Usage: check-help-examples.py <nebu-binary> <processor-binary>...
 
-Reads each processor's real flag set from its --help and fails if the root
-help uses a flag the processor does not have.
+Reads each processor's flags from its --help and fails if the root help uses a
+flag the processor does not define or accept.
 """
 
 import re
@@ -53,6 +53,19 @@ def defined_flags_of(binary):
     return flags
 
 
+def accepts_hidden_flag(binary, flag):
+    """Check flags accepted before Cobra that are intentionally absent in help.
+
+    token-transfer handles --unified-events in its argv pre-parser, then gives
+    Cobra the remaining args. The flag is real and works, but it is not in
+    Cobra's Flags block. Probe it together with --help so no ledger work runs.
+    """
+    result = subprocess.run(
+        [binary, flag, "--help"], capture_output=True, text=True
+    )
+    return result.returncode == 0
+
+
 def stages(help_text):
     """Each pipeline stage in the help, paired with the line it came from.
 
@@ -77,7 +90,7 @@ def command_of(stage):
 
 
 def check_self_documented(binary):
-    """Verify a processor's own EXAMPLES only use flags it defines.
+    """Verify a processor's own EXAMPLES only use flags it defines or accepts.
 
     Most processors do not write their own examples: nebu generates them from
     the processor's name in pkg/processor/cli/help.go, so one wrong line there
@@ -97,9 +110,9 @@ def check_self_documented(binary):
         if command_of(stage) != name:
             continue
         for flag in FLAG.findall(stage):
-            if flag not in available:
+            if flag not in available and not accepts_hidden_flag(binary, flag):
                 problems.append(
-                    f"  {name}: its own help uses {flag}, which it does not define"
+                    f"  {name}: its own help uses {flag}, which it does not accept"
                     f"\n      in: {line.strip()}"
                 )
     return problems
@@ -114,7 +127,7 @@ def main():
         for binary in sys.argv[2:]:
             problems.extend(check_self_documented(binary))
         if problems:
-            print("processors advertise flags they do not define:", file=sys.stderr)
+            print("processors advertise flags they do not define or accept:", file=sys.stderr)
             for problem in sorted(set(problems)):
                 print(problem, file=sys.stderr)
             print(
@@ -123,7 +136,7 @@ def main():
                 file=sys.stderr,
             )
             return 1
-        print(f"processor help: {len(sys.argv) - 2} processors use only flags they define")
+        print(f"processor help: {len(sys.argv) - 2} processors use only accepted flags")
         return 0
 
     nebu, processors = sys.argv[1], sys.argv[2:]
