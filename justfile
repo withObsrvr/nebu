@@ -26,7 +26,7 @@ version := `git describe --tags --always --dirty 2>/dev/null || echo dev`
 # The registry publishes no per-module semver tags, so a pseudo-version is
 # what there is to pin. Bump this when the registry moves; `just
 # build-processors` then tells you exactly which registry build you have.
-registry_version := "v0.0.0-20261117211606-d0ff56c0c7ee"
+registry_version := "v0.0.0-20261208130250-06fe3f6cfc5b"
 ldflags := "-X github.com/withObsrvr/nebu/pkg/version.Version=" + version
 
 # List all recipes (default when `just` is run with no arguments).
@@ -211,8 +211,16 @@ build-processors:
     set -euo pipefail
     echo "Installing published processors from nebu-processor-registry..."
     mkdir -p bin
-    for p in token-transfer contract-events contract-invocation usdc-filter \
-             amount-filter time-window dedup json-file-sink nats-sink postgres-sink; do
+    processors=(token-transfer contract-events contract-invocation usdc-filter \
+                amount-filter time-window dedup json-file-sink nats-sink postgres-sink)
+    # The registry is a multi-module repository. Prime each nested module's
+    # version metadata before go install so the proxy doesn't resolve only the
+    # parent module at a pseudo-version and report that it lacks the package.
+    for p in "${processors[@]}"; do
+        GOWORK=off go list -m \
+            "github.com/withObsrvr/nebu-processor-registry/processors/$p@{{ registry_version }}" >/dev/null
+    done
+    for p in "${processors[@]}"; do
         GOWORK=off GOBIN="$(pwd)/bin" go install \
             "github.com/withObsrvr/nebu-processor-registry/processors/$p/cmd/$p@{{ registry_version }}"
     done
