@@ -346,7 +346,7 @@ Published processors live in the [nebu processor registry](https://github.com/wi
 - [`transaction-stats`](./examples/processors/transaction-stats) — summarize transactions over a ledger range
 - [`ledger-change-stats`](./examples/processors/ledger-change-stats) — summarize ledger-entry changes
 
-**💡 DuckDB users:** See the [DuckDB Cookbook](docs/DUCKDB_COOKBOOK.md) for piping events directly to DuckDB without custom sinks.
+**💡 Explore the streams:** See the [jq Cookbook](docs/JQ_COOKBOOK.md) for filtering and shaping NDJSON, the [stellar-xdr Cookbook](docs/STELLAR_XDR_COOKBOOK.md) for decoding raw ledger data, and the [DuckDB Cookbook](docs/DUCKDB_COOKBOOK.md) for SQL analysis.
 
 ### Basic Examples
 - [`simple_origin`](./examples/simple_origin/) - Count and print ledger info
@@ -911,7 +911,7 @@ token-transfer --start-ledger 60200000 --end-ledger 60200100 | \
 cat events.jsonl | jq 'select(.transfer != null) | {from: .transfer.from, to: .transfer.to, amount: .transfer.amount}'
 ```
 
-For DuckDB integration, see the [DuckDB Cookbook](docs/DUCKDB_COOKBOOK.md).
+For jq, raw XDR, and DuckDB recipes, see the [jq Cookbook](docs/JQ_COOKBOOK.md), [stellar-xdr Cookbook](docs/STELLAR_XDR_COOKBOOK.md), and [DuckDB Cookbook](docs/DUCKDB_COOKBOOK.md).
 
 ## DuckDB Integration
 

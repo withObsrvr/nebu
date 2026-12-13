@@ -5,8 +5,7 @@ description: >
   archive backfills, token transfers, contract events/invocations, DEX/swaps,
   liquidity pools, NFT/state/stats, JSONL, DuckDB/Postgres, NATS/Kafka, S3,
   webhooks, self-hosted indexers. Prefer Stellar `data` for one-off live
-  RPC/Horizon lookups. Not for tx building/signing, non-Stellar chains, or new
-  Go processor impl from scratch.
+  RPC/Horizon lookups. Not for tx building/signing or non-Stellar chains.
 user-invocable: true
 argument-hint: [data task]
 ---
@@ -26,7 +25,7 @@ Nebu turns Stellar RPC/archive ledgers into schema-versioned JSONL for `jq`, Duc
 - fetch raw ledger XDR once, process many ways
 - inspect/install/compose existing processors
 
-Use other tools for current-state lookup (`data`), tx building (`dapp`), non-Stellar, or brand-new processor impl.
+Use other tools for current-state lookup (`data`), tx building (`dapp`), or non-Stellar chains.
 
 ## Rules
 
@@ -58,6 +57,16 @@ nebu describe <processor>
 3. Pick one source (`nebu fetch` or origin), transforms, sinks/fan-out.
 4. Start with a bounded tracer bullet. Ask before `nebu fetch --follow`, prod writes, or large backfills.
 5. Answer with: exact command, one-line stage notes, verification cmd, assumptions/unverified bits.
+
+For one-off shaping and bounded analysis, use jq; for raw ledger XDR, use
+`stellar-xdr`; for domain extraction, check the existing processors first.
+When none fits and the user wants reusable extraction, help build a processor
+against the stable contract. Read `docs/PROCESSOR_CONTRACT.md`,
+`docs/STABILITY.md`, and `docs/BUILDING_PROCESSORS.md` before changing Go
+processor code. Preserve streaming NDJSON, context cancellation, warning/fatal
+reporting, and schema versioning. Verify commands and output against a bounded
+real input. The jq and XDR cookbooks are `docs/JQ_COOKBOOK.md` and
+`docs/STELLAR_XDR_COOKBOOK.md`.
 
 ## Model
 
@@ -100,6 +109,10 @@ nebu fetch --mode archive \
 ```
 
 More details only if needed: `references/reference.md`. Evals: `evals/trigger-evals.json`. (Both ship with the packaged skill; in-repo under `skills/nebu/`.)
+
+Cookbooks: [jq](https://github.com/withObsrvr/nebu/blob/main/docs/JQ_COOKBOOK.md),
+[stellar-xdr](https://github.com/withObsrvr/nebu/blob/main/docs/STELLAR_XDR_COOKBOOK.md), and
+[DuckDB](https://github.com/withObsrvr/nebu/blob/main/docs/DUCKDB_COOKBOOK.md).
 
 ## Stop / ask
 
