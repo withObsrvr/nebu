@@ -63,6 +63,20 @@ func RunProtoOriginCLI[T proto.Message](
 				return policyErr
 			}
 
+			delivery, deliveryErr := readSourceDelivery()
+			if deliveryErr != nil {
+				return nebuErrors.Usage(deliveryErr)
+			}
+			if delivery != nil {
+				if len(args) != 0 || lastFlag != 0 || os.Getenv("NEBU_LAST") != "" ||
+					(startLedger != 0 && startLedger != delivery.From) ||
+					(endLedger != 0 && endLedger != delivery.Through) {
+					return nebuErrors.Usage(fmt.Errorf("delivery requires RPC input and the assigned ledger range"))
+				}
+				startLedger, endLedger = delivery.From, delivery.Through
+				policy = runtime.PolicyStrict
+			}
+
 			last, lastErr := resolveLast(lastFlag)
 			if lastErr != nil {
 				return lastErr
@@ -233,7 +247,11 @@ func RunProtoOriginCLI[T proto.Message](
 				}
 				// Get auth header from environment
 				authHeader := getAuthHeader()
-				err = processFromRPCProto[T](ctx, origin, rpcURL, startLedger, endLedger, authHeader, withStructuredStatusHook(config.Hooks, status, endLedger), resolver, policy)
+				hooks := withStructuredStatusHook(config.Hooks, status, endLedger)
+				if delivery != nil {
+					hooks = append(append([]runtime.Hooks(nil), hooks...), delivery.coverageHook())
+				}
+				err = processFromRPCProto[T](ctx, origin, rpcURL, startLedger, endLedger, authHeader, hooks, resolver, policy)
 			}
 
 			if err != nil && err != context.Canceled {
@@ -246,6 +264,18 @@ func RunProtoOriginCLI[T proto.Message](
 			// Wait for events to finish outputting
 			if err := <-done; err != nil {
 				return err
+			}
+
+			if delivery != nil {
+				if err != nil {
+					return err
+				}
+				if err := ctx.Err(); err != nil {
+					return err
+				}
+				if err := delivery.publish(); err != nil {
+					return err
+				}
 			}
 
 			if !quietMode {

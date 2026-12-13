@@ -104,6 +104,8 @@ Token-transfer events are newline-delimited JSON. A transfer event looks like:
     "closedAt": "2026-11-11T22:27:22.000Z",
     "txHash": "abc123...",
     "transactionIndex": 1,
+    "eventId": "7ac33997544e3175d266bd022439b22cdb16508c01163f26e5cb2a3e1045a979:65430000:abc123...:1",
+    "eventIndex": 1,
     "operationIndex": 0,
     "operationIndexValue": 0,
     "contractAddress": "CABC...",
