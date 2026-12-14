@@ -15,6 +15,8 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- `nebu install` shows the processor’s registry usage example when available and otherwise points to its help.
+
 - **`AGENTS.md` is 41% smaller (9,499 → 5,619 bytes) and no longer restates what `just` and CI already enforce.** Removed: the recipe list (`just` alone prints it), the `--describe-json` requirements and the `_schema`/`_nebu_version` rule (covered by `describe_contract_test.go`, `envelope_test.go` and `docs-smoke`), the kebab-case rule and the two general rules now gated, and nineteen rows of a table whose only purpose was its "Enforced by" column. What remains is the five rules nothing can check, each with the reason it stayed prose, plus one paragraph that earned its place by measurement: a blinded ablation found that runs able to see a pointer to the CLI-contract policy read `docs/STABILITY.md` before changing a flag default three times out of three, and runs without it none out of three. The file is in context for every agent turn, so its size is a per-turn cost paid whether or not it is read.
 
 ## v0.8.0

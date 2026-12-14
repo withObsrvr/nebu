@@ -122,10 +122,6 @@ func installProcessorBinary(name string, cfg *registry.InstallConfig, installPat
 	}
 
 	logInfo("Installed: %s (sha256 verified)", installedPath)
-	logInfo("")
-	logInfo("You can now run:")
-	logInfo("  %s --help", name)
-	logInfo("  nebu fetch 60200000 60200100 | %s", name)
 
 	return nil
 }
