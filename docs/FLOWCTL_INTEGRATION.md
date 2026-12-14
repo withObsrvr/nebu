@@ -98,6 +98,24 @@ file, and wait for graceful termination. Nebu processor helpers emit `idle` and
 use exit code 130 for forced interruption. Flowctl may escalate termination
 after its own configured grace period.
 
+## Bounded delivery
+
+Flowctl v0.2.0 can assign a bounded ledger window to a protobuf origin using
+Nebu v0.8.1 or later. The supported source path reads the assigned range
+directly from RPC, uses strict ledger processing, verifies contiguous
+coverage, and finishes writing stdout before publishing `source_complete`.
+Configure an explicit network and RPC endpoint. Leave the range to Flowctl
+when using checkpoint resume.
+
+The sink publishes its own `sink_committed` receipt after durable writes.
+SQLite sink v0.1.1 supports receipts and replay deduplication when launched
+with delivery enabled. Preserve `meta.eventId` and `meta.ledgerSequence`
+through any JSON filter. Flowctl supplies the receipt path and per-attempt
+identity and advances its checkpoint only after both receipts verify.
+
+See the [Flowctl portable pipeline guide](https://flowctl.withobsrvr.com/PORTABLE_STDIO_PIPELINES.html)
+for configuration and retry semantics.
+
 ## Compatibility
 
 - Treat `--describe-json` and `nebu.status.v1` as versioned contracts.

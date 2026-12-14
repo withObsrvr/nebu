@@ -11,7 +11,7 @@
 
 <div class="layout">
 
-<nav aria-label="Documentation" class="sidebar"><a href="index.html" class="brand"><span class="brand__name">nebu</span><span class="brand__version">v0.8.0</span></a><nav aria-label="Product" class="sidebar__primary"><a href="index.html" class="sidebar__link">Docs</a><a href="processors.html" class="sidebar__link">Processors</a><a href="schemas.html" class="sidebar__link">Schemas</a><a href="changelog.html" class="sidebar__link">Changelog</a></nav><label data-search class="search"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><span class="sr-only">Search the docs</span><input type="search" placeholder="Search docs" class="search__input"><span class="search__kbd">⌘K</span></label><a href="https://github.com/withObsrvr/nebu" class="sidebar__link">GitHub ↗</a><div class="stack gap-2"><div class="sidebar__title">Get started</div><a href="index.html" aria-current="page" class="sidebar__link is-current">Introduction</a><a href="quickstart.html" class="sidebar__link">Quickstart</a></div><div class="stack gap-2"><div class="sidebar__title">Guides</div><a href="build-processors.html" class="sidebar__link">Build a processor</a><a href="stellar-xdr.html" class="sidebar__link">Raw XDR with stellar-xdr</a></div><div class="stack gap-2"><div class="sidebar__title">Reference</div><a href="man.html" class="sidebar__link">nebu(1) man page</a><a href="processors.html" class="sidebar__link">Processors</a><a href="schemas.html" class="sidebar__link">Schemas</a><a href="changelog.html" class="sidebar__link">Changelog</a></div><div class="stack gap-2"><div class="sidebar__title">For agents</div><a href="https://nebu.withobsrvr.com/SKILL.md" class="sidebar__link">SKILL.md</a><a href="https://github.com/withObsrvr/nebu/blob/main/docs/HOOKS.md" class="sidebar__link">Runtime hooks</a></div></nav>
+<nav aria-label="Documentation" class="sidebar"><a href="index.html" class="brand"><span class="brand__name">nebu</span><span class="brand__version">v0.8.1</span></a><nav aria-label="Product" class="sidebar__primary"><a href="index.html" class="sidebar__link">Docs</a><a href="processors.html" class="sidebar__link">Processors</a><a href="schemas.html" class="sidebar__link">Schemas</a><a href="changelog.html" class="sidebar__link">Changelog</a></nav><label data-search class="search"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><span class="sr-only">Search the docs</span><input type="search" placeholder="Search docs" class="search__input"><span class="search__kbd">⌘K</span></label><a href="https://github.com/withObsrvr/nebu" class="sidebar__link">GitHub ↗</a><div class="stack gap-2"><div class="sidebar__title">Get started</div><a href="index.html" aria-current="page" class="sidebar__link is-current">Introduction</a><a href="quickstart.html" class="sidebar__link">Quickstart</a></div><div class="stack gap-2"><div class="sidebar__title">Guides</div><a href="build-processors.html" class="sidebar__link">Build a processor</a><a href="stellar-xdr.html" class="sidebar__link">Raw XDR with stellar-xdr</a></div><div class="stack gap-2"><div class="sidebar__title">Reference</div><a href="man.html" class="sidebar__link">nebu(1) man page</a><a href="processors.html" class="sidebar__link">Processors</a><a href="schemas.html" class="sidebar__link">Schemas</a><a href="changelog.html" class="sidebar__link">Changelog</a></div><div class="stack gap-2"><div class="sidebar__title">For agents</div><a href="https://nebu.withobsrvr.com/SKILL.md" class="sidebar__link">SKILL.md</a><a href="https://github.com/withObsrvr/nebu/blob/main/docs/HOOKS.md" class="sidebar__link">Runtime hooks</a></div></nav>
 
 <main class="content">
 
@@ -403,7 +403,8 @@ token-transfer \
 
 <section id="flowctl" class="stack gap-16">
 <h2>nebu and flowctl</h2>
-<p class="measure">nebu is for building and composing: explore ledgers, write processors, connect programs with pipes. flowctl is for running and supervising: it starts a pipeline's components, monitors them, and keeps them running. Start with nebu. Move a pipeline to flowctl when it needs to be operated.</p>
+<p class="measure">nebu is for building and composing: explore ledgers, write processors, connect programs with pipes. flowctl is for running and supervising: it starts pipeline components and records run state. Flowctl v0.2.0 can run a linear chain of Nebu executables and Unix tools through its stdio driver.</p>
+<p class="measure">For a bounded backfill, pair a receipt-aware <code class="ic">token-transfer</code> with <code class="ic">sqlite-sink</code> v0.1.1 or later. Flowctl checks both delivery receipts before saving a checkpoint. <a href="https://flowctl.withobsrvr.com/PORTABLE_STDIO_PIPELINES.html">See the portable pipeline guide</a>.</p>
 <div class="table-wrap">
 <table class="table">
 <thead>
@@ -416,7 +417,7 @@ token-transfer \
 <tbody>
 <tr><th scope="row" class="muted">Job</th><td>Build and compose</td><td>Run and supervise</td></tr>
 <tr><th scope="row" class="muted">Best for</th><td>Prototyping, ad-hoc analysis, single-machine pipes</td><td>Pipelines that need to be operated and monitored</td></tr>
-<tr><th scope="row" class="muted">Topology</th><td>A shell pipe, with tee for fan-out</td><td>DAG pipelines with fan-out and fan-in</td></tr>
+<tr><th scope="row" class="muted">Topology</th><td>A shell pipe, with tee for fan-out</td><td>Linear stdio chains or managed gRPC components</td></tr>
 <tr><th scope="row" class="muted">Processor languages</th><td>Go SDK, or any language that implements the processor contract</td><td>Go and JavaScript/TypeScript SDKs</td></tr>
 <tr><th scope="row" class="muted">Runs as</th><td>Processes you start</td><td>Components under a control plane</td></tr>
 </tbody>
@@ -440,7 +441,7 @@ token-transfer --describe-json | jq .</pre>
 </section>
 
 <footer class="site-footer">
-<span>nebu v0.8.0</span>
+<span>nebu v0.8.1</span>
 <div class="site-footer__links">
 <a href="processors.html" class="muted">Processors</a>
 <a href="schemas.html" class="muted">Schemas</a>
