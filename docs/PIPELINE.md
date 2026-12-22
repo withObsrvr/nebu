@@ -58,7 +58,7 @@ duckdb events.db -c "
   SELECT
     json_extract_string(transfer, '$.assetCode') AS asset,
     COUNT(*) AS count,
-    SUM(CAST(json_extract_string(transfer, '$.amount') AS DOUBLE)) AS volume
+    SUM(json_extract_string(transfer, '$.amount')::HUGEINT) AS volume
   FROM transfers
   WHERE transfer IS NOT NULL
   GROUP BY asset

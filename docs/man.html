@@ -74,7 +74,7 @@ $ token-transfer --start-ledger 60200000</pre><button type="button" data-copy cl
   | duckdb -c "
     SELECT json_extract_string(transfer, '\$.assetCode') AS asset,
            COUNT(*) AS transfers,
-           SUM(CAST(json_extract_string(transfer, '\$.amount') AS DOUBLE)) AS volume
+           SUM(json_extract_string(transfer, '\$.amount')::HUGEINT) AS volume
     FROM read_json('/dev/stdin')
     WHERE transfer IS NOT NULL
     GROUP BY asset ORDER BY volume DESC"</pre><button type="button" data-copy class="copy-btn">Copy</button></div></div>

@@ -175,7 +175,7 @@ token-transfer --start-ledger 60200000 --end-ledger 60200100 | \
     SELECT
       json_extract_string(transfer, '$.assetCode') as asset,
       COUNT(*) as count,
-      SUM(CAST(json_extract_string(transfer, '$.amount') AS DOUBLE)) as volume
+      SUM(json_extract_string(transfer, '$.amount')::HUGEINT) as volume
     FROM read_json('/dev/stdin')
     WHERE transfer IS NOT NULL
     GROUP BY asset
@@ -925,7 +925,7 @@ token-transfer --start-ledger 60200000 --end-ledger 60200100 | \
     SELECT
       json_extract_string(transfer, '$.assetCode') as asset,
       COUNT(*) as transfers,
-      SUM(CAST(json_extract_string(transfer, '$.amount') AS DOUBLE)) as volume
+      SUM(json_extract_string(transfer, '$.amount')::HUGEINT) as volume
     FROM read_json('/dev/stdin')
     WHERE transfer IS NOT NULL
     GROUP BY asset

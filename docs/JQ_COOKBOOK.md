@@ -71,10 +71,14 @@ token-transfer --start-ledger 60200000 --end-ledger 60200100 \
 Use `--arg` for shell values; jq variables are not shell interpolation:
 
 ```bash
-ASSET=USDC
+ASSET_CODE=USDC
+ASSET_ISSUER=GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN
 token-transfer --start-ledger 60200000 --end-ledger 60200100 \
-  | jq -c --arg asset "$ASSET" 'select(.transfer.assetCode == $asset)'
+  | jq -c --arg code "$ASSET_CODE" --arg issuer "$ASSET_ISSUER" \
+      'select(.transfer.assetCode == $code and .transfer.assetIssuer == $issuer)'
 ```
+
+Match the issuer as well as the code. A Stellar asset is identified by both, and anyone can issue an asset called `USDC`, so a filter on `assetCode` alone can mix unrelated tokens. The issuer above is Circle's on pubnet; other networks use a different one. The registry's [`jq-issued-asset`](https://github.com/withObsrvr/nebu-processor-registry/tree/main/processors/jq-issued-asset) packages this filter as a jq module and an installable command.
 
 ## Count and summarize a bounded range
 
@@ -82,10 +86,12 @@ For a count, jq can consume the stream directly without holding all records:
 
 ```bash
 token-transfer --start-ledger 60200000 --end-ledger 60200100 \
-  | jq -s 'map(select(.transfer != null)) | length'
+  | jq -n 'reduce (inputs | select(.transfer != null)) as $event (0; . + 1)'
 ```
 
-`-s` (slurp) collects every input line into one array. It is convenient for counts, sorting, and grouping, but memory use grows with the input. Keep the source range bounded when slurping.
+`-n` stops jq from reading the first record on its own, so `inputs` sees every one. Without it, the count would miss a record.
+
+The examples below use `-s` (slurp), which collects every input line into one array. It is convenient for sorting and grouping, but memory use grows with the input. Keep the source range bounded when slurping.
 
 Count each oneof event kind:
 
@@ -111,10 +117,12 @@ For an overview of transfers per asset across a bounded range:
 ```bash
 token-transfer --start-ledger 60200000 --end-ledger 60200100 \
   | jq -s '[.[] | select(.transfer != null)]
-      | group_by(.transfer.assetCode)
-      | map({asset: .[0].transfer.assetCode, events: length})
+      | group_by([.transfer.assetCode, .transfer.assetIssuer])
+      | map({asset: .[0].transfer.assetCode, issuer: .[0].transfer.assetIssuer, events: length})
       | sort_by(-.events)'
 ```
+
+Group by code and issuer together: grouping by `assetCode` alone would merge different assets that share a code. Native XLM has an empty `assetIssuer`, so it forms its own group, separate from any issued asset with the code `XLM`.
 
 For a readable per-event report, avoid slurping:
 

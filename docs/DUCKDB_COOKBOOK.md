@@ -158,11 +158,12 @@ token-transfer --start-ledger 60200000 --end-ledger 60200100 | \
     SELECT
       json_extract_string(transfer, '$.from') as from_address,
       json_extract_string(transfer, '$.to') as to_address,
-      CAST(json_extract_string(transfer, '$.amount') AS DOUBLE) / 10000000.0 as amount_decimal,
+      json_extract_string(transfer, '$.amount')::HUGEINT as amount_stroops,
+      json_extract_string(transfer, '$.amount')::HUGEINT / 1e7 as amount_display,
       json_extract_string(transfer, '$.assetCode') as asset
     FROM read_json('/dev/stdin')
     WHERE transfer IS NOT NULL
-    ORDER BY CAST(json_extract_string(transfer, '$.amount') AS DOUBLE) DESC
+    ORDER BY amount_stroops DESC
     LIMIT 10
   "
 ```

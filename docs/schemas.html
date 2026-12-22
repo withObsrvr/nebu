@@ -58,17 +58,32 @@
 }</pre></div>
 <p class="measure small muted">Full field reference: <a href="https://github.com/withObsrvr/nebu-processor-registry/blob/main/processors/token-transfer/SCHEMA.md">SCHEMA.md</a>.</p></div>
 <div class="stack gap-12"><div class="row-wrap"><h3 id="nebu-contract-events-v1" class="h3-mono">nebu.contract_events.v1</h3><span class="pill">stable</span></div>
-<p class="measure">One event per Soroban diagnostic event emission. Raw XDR SCVals in topics and data.</p>
+<p class="measure">One event per Soroban contract event emission. The payload is flat: fields sit at the top level, with no <code class="ic">meta</code> or <code class="ic">event</code> wrapper. Topics and data are decoded SCVals; <code class="ic">topicXdr</code> and <code class="ic">dataXdr</code> carry the source XDR as base64.</p>
 <div data-code class="code-block"><div class="code-block__head"><span class="code-block__label">JSON · shape</span><button type="button" data-copy class="copy-btn">Copy</button></div><pre class="code-block__pre">{
   "_schema": "nebu.contract_events.v1",
   "_nebu_version": "v0.7.11",
-  "meta": { ... },
-  "event": {
-    "contractAddress": "CAQ...",
-    "type": "contract",
-    "topics": [ "transfer", "GA...", "GB..." ],
-    "data": { "i128": "1000000" }
-  }
+  "network": "pubnet",
+  "timestamp": "1765158311",
+  "closedAt": "2025-12-08T01:45:11.000Z",
+  "ledgerSequence": 60200000,
+  "transactionHash": "abc...",
+  "transactionIndex": 1,
+  "operationIndex": 0,
+  "eventIndex": 0,
+  "contractId": "CAQ...",
+  "type": "CONTRACT",
+  "eventType": "transfer",
+  "topicDecoded": [
+    { "symbolValue": "transfer" },
+    { "addressValue": "GA..." },
+    { "addressValue": "GB..." }
+  ],
+  "dataDecoded": { "i128Value": "0x00000000000000000000000000000000000000000000000000000000000f4240" },
+  "topicXdr": [ "AAAADw...", "AAAAEg...", "AAAAEg..." ],
+  "dataXdr": "AAAACg...",
+  "inSuccessfulTx": true,
+  "diagnosticEvents": [],
+  "networkPassphrase": "Public Global Stellar Network ; September 2015"
 }</pre></div></div>
 <div class="stack gap-12"><div class="row-wrap"><h3 id="nebu-contract-invocation-v1" class="h3-mono">nebu.contract_invocation.v1</h3><span class="pill">stable</span></div>
 <p class="measure">One event per Soroban InvokeHostFunction operation, with function name, arguments, success flag, and nested sub-invocations.</p>

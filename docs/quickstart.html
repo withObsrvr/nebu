@@ -95,7 +95,7 @@ token-transfer --start-ledger 60200000 --end-ledger 60200100 \
   | duckdb -c "
     SELECT json_extract_string(transfer, '\$.assetCode') AS asset,
            COUNT(*) AS transfers,
-           SUM(CAST(json_extract_string(transfer, '\$.amount') AS DOUBLE)) AS volume
+           SUM(json_extract_string(transfer, '\$.amount')::HUGEINT) AS volume
     FROM read_json('/dev/stdin')
     WHERE transfer IS NOT NULL
     GROUP BY asset ORDER BY volume DESC"</pre></div>
@@ -104,7 +104,8 @@ token-transfer --start-ledger 60200000 --end-ledger 60200100 \
 <section class="stack gap-16"><h2 id="follow">6. Follow live</h2>
 <p class="measure">Omit <code class="ic">--end-ledger</code> to stream continuously, or compose <code class="ic">nebu fetch --follow</code> with the processor over stdin.</p>
 <div data-code class="code-block code-block--inline"><pre class="code-block__pre">token-transfer --start-ledger 60200000 \
-  | jq -c 'select(.transfer.assetCode == "USDC" and (.transfer.amount | tonumber) &gt; 1000000)'</pre><button type="button" data-copy class="copy-btn">Copy</button></div></section>
+  | jq -c 'select(.transfer.assetCode == "USDC" and (.transfer.amount | tonumber) &gt; 1000000)'</pre><button type="button" data-copy class="copy-btn">Copy</button></div>
+<p class="measure small muted">The threshold is a coarse filter: <code class="ic">tonumber</code> can round amounts above 2<sup>53</sup> stroops. Use <a href="processors.html#amount-filter"><code class="ic">amount-filter --min</code></a> for an exact, inclusive cut-off on amounts that fit in a signed 64-bit integer.</p></section>
 
 <section class="stack gap-16"><h2 id="separate">7. Fetch and process separately</h2>
 <p class="measure">Capture raw XDR once with <code class="ic">nebu fetch</code>, replay it through as many processors as you like — no repeated RPC calls. Nebu passes RPC or archive XDR bytes directly to the output without decoding and re-encoding each ledger.</p>
