@@ -254,7 +254,8 @@ export NEBU_REGION=us-east-2
 nebu fetch 60200000 60300000 | \
   token-transfer -q | \
   jq -c 'select(.transfer != null)' | \
-  jq -c 'select(.transfer.assetCode == "USDC")' | \
+  jq -c 'select(.transfer.assetCode == "USDC"
+      and .transfer.assetIssuer == "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN")' | \
   gzip > usdc-transfers.jsonl.gz
 ```
 
@@ -300,12 +301,13 @@ SELECT * FROM read_json_auto('transfers.jsonl');
 
 -- Top assets by transfer count
 SELECT
-  transfer->>'asset' as asset,
+  transfer->>'assetCode' as asset,
+  transfer->>'assetIssuer' as issuer,
   COUNT(*) as transfer_count,
-  SUM((transfer->>'amount')::BIGINT) as total_amount
+  SUM((transfer->>'amount')::HUGEINT) as total_amount
 FROM transfers
 WHERE transfer IS NOT NULL
-GROUP BY asset
+GROUP BY asset, issuer
 ORDER BY transfer_count DESC
 LIMIT 10;
 SQL

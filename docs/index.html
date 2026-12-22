@@ -28,7 +28,8 @@
 <div class="stack gap-8">
 <div data-code class="code-block code-block--inline">
 <pre class="code-block__pre">token-transfer --start-ledger 60200000 --end-ledger 60200100 \
-  | jq -c 'select(.transfer.assetCode == "USDC")'</pre>
+  | jq -c 'select(.transfer.assetCode == "USDC"
+      and .transfer.assetIssuer == "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN")'</pre>
 <button type="button" data-copy class="copy-btn">Copy</button>
 </div>
 <p class="small muted">One processor, one pipe. Token transfers from a ledger range, narrowed with jq.</p>
@@ -321,10 +322,11 @@ cat ledgers.xdr | contract-events | grep -i swap</pre>
 <pre class="code-block__pre">token-transfer --start-ledger 60200000 --end-ledger 60200100 \
   | duckdb -c "
     SELECT json_extract_string(transfer,'\$.assetCode') AS asset,
+           json_extract_string(transfer,'\$.assetIssuer') AS issuer,
            COUNT(*) AS n
     FROM read_json('/dev/stdin')
     WHERE transfer IS NOT NULL
-    GROUP BY asset ORDER BY n DESC"</pre>
+    GROUP BY asset, issuer ORDER BY n DESC"</pre>
 <button type="button" data-copy class="copy-btn">Copy</button>
 </div>
 </div>

@@ -6,7 +6,8 @@ Start with a pipe. Add infrastructure when you need it.
 
 ```bash
 token-transfer --start-ledger 60200000 --end-ledger 60200100 \
-  | jq -c 'select(.transfer.assetCode == "USDC")'
+  | jq -c 'select(.transfer.assetCode == "USDC"
+      and .transfer.assetIssuer == "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN")'
 ```
 
 Stellar provides the ledger data. nebu (pronounced "neh-boo") makes it easy to pipe: it packages Stellar's supported indexing primitives (RPC-backed ledger access, the ingest SDK, XDR-native extraction) as standalone processor binaries behind a stable Go contract. Each processor does one job and speaks newline-delimited JSON on stdin and stdout.
@@ -102,7 +103,8 @@ token-transfer --start-ledger 60200000 --end-ledger 60200001
 ```bash
 # Pipe to jq for filtering
 token-transfer --start-ledger 60200000 --end-ledger 60200100 | \
-  jq 'select(.transfer.assetCode == "USDC")'
+  jq 'select(.transfer.assetCode == "USDC"
+      and .transfer.assetIssuer == "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN")'
 
 # Pipe to DuckDB for SQL analytics
 token-transfer --start-ledger 60200000 --end-ledger 60200100 | \
@@ -149,7 +151,8 @@ token-transfer --start-ledger 60200000 --end-ledger 60200100
 
 ```bash
 token-transfer --start-ledger 60200000 --end-ledger 60200100 | \
-  jq 'select(.transfer.assetCode == "USDC")'
+  jq 'select(.transfer.assetCode == "USDC"
+      and .transfer.assetIssuer == "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN")'
 ```
 
 **Stream continuously from a ledger (like `tail -f`):**
@@ -174,11 +177,12 @@ token-transfer --start-ledger 60200000 --end-ledger 60200100 | \
   duckdb -c "
     SELECT
       json_extract_string(transfer, '$.assetCode') as asset,
+      json_extract_string(transfer, '$.assetIssuer') as issuer,
       COUNT(*) as count,
       SUM(json_extract_string(transfer, '$.amount')::HUGEINT) as volume
     FROM read_json('/dev/stdin')
     WHERE transfer IS NOT NULL
-    GROUP BY asset
+    GROUP BY asset, issuer
     ORDER BY volume DESC
   "
 ```
@@ -924,11 +928,12 @@ token-transfer --start-ledger 60200000 --end-ledger 60200100 | \
   duckdb -c "
     SELECT
       json_extract_string(transfer, '$.assetCode') as asset,
+      json_extract_string(transfer, '$.assetIssuer') as issuer,
       COUNT(*) as transfers,
       SUM(json_extract_string(transfer, '$.amount')::HUGEINT) as volume
     FROM read_json('/dev/stdin')
     WHERE transfer IS NOT NULL
-    GROUP BY asset
+    GROUP BY asset, issuer
     ORDER BY volume DESC
   "
 ```

@@ -57,11 +57,12 @@ Query the table:
 duckdb events.db -c "
   SELECT
     json_extract_string(transfer, '$.assetCode') AS asset,
+    json_extract_string(transfer, '$.assetIssuer') AS issuer,
     COUNT(*) AS count,
     SUM(json_extract_string(transfer, '$.amount')::HUGEINT) AS volume
   FROM transfers
   WHERE transfer IS NOT NULL
-  GROUP BY asset
+  GROUP BY asset, issuer
   ORDER BY volume DESC
 "
 ```
@@ -131,7 +132,8 @@ Top-level event fields include `transfer`, `mint`, `burn`, `clawback`, and `fee`
 
 ```bash
 token-transfer --start-ledger 60200000 --end-ledger 60200100 | \
-  jq 'select(.transfer != null and .transfer.assetCode == "USDC")'
+  jq 'select(.transfer != null and .transfer.assetCode == "USDC"
+      and .transfer.assetIssuer == "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN")'
 ```
 
 ### Chain nebu transforms

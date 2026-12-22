@@ -75,14 +75,16 @@ token-transfer --start-ledger 60200000 --end-ledger 60200001</pre><button type="
 <section class="stack gap-16"><h2 id="filter">3. Filter with jq</h2>
 <p class="measure">Pipe the stream through <code class="ic">jq</code> to keep only the events you care about. Exactly the same ergonomics as any other NDJSON source.</p>
 <div data-code class="code-block code-block--inline"><pre class="code-block__pre">token-transfer --start-ledger 60200000 --end-ledger 60200100 \
-  | jq -c 'select(.transfer.assetCode == "USDC")'</pre><button type="button" data-copy class="copy-btn">Copy</button></div>
-<p class="measure small muted">Swap the predicate for any jq expression — filter by issuer, amount threshold, contract address, whatever the schema exposes.</p></section>
+  | jq -c 'select(.transfer.assetCode == "USDC"
+      and .transfer.assetIssuer == "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN")'</pre><button type="button" data-copy class="copy-btn">Copy</button></div>
+<p class="measure small muted">Match the issuer as well as the code, because anyone can issue an asset called USDC; this one is Circle's on pubnet. Swap the predicate for any jq expression — filter by amount threshold, contract address, whatever the schema exposes.</p></section>
 
 <section class="stack gap-16"><h2 id="persist">4. Persist</h2>
 <p class="measure">Write to a file with <code class="ic">json-file-sink</code>, or a NATS subject with <code class="ic">nats-sink</code>, or both at once with <code class="ic">tee</code>.</p>
 <div data-code class="code-block"><div class="code-block__head"><span class="code-block__label">Single sink</span><button type="button" data-copy class="copy-btn">Copy</button></div><pre class="code-block__pre">nebu install json-file-sink
 token-transfer --start-ledger 60200000 --end-ledger 60200100 \
-  | jq -c 'select(.transfer.assetCode == "USDC")' \
+  | jq -c 'select(.transfer.assetCode == "USDC"
+      and .transfer.assetIssuer == "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN")' \
   | json-file-sink --out usdc.jsonl</pre></div>
 <div data-code class="code-block"><div class="code-block__head"><span class="code-block__label">Fan-out</span><button type="button" data-copy class="copy-btn">Copy</button></div><pre class="code-block__pre">token-transfer --start-ledger 60200000 \
   | tee &gt;(nats-sink --subject "stellar.live" --jetstream) \
@@ -94,17 +96,19 @@ token-transfer --start-ledger 60200000 --end-ledger 60200100 \
 <div data-code class="code-block"><div class="code-block__head"><span class="code-block__label">DuckDB</span><button type="button" data-copy class="copy-btn">Copy</button></div><pre class="code-block__pre">token-transfer --start-ledger 60200000 --end-ledger 60200100 \
   | duckdb -c "
     SELECT json_extract_string(transfer, '\$.assetCode') AS asset,
+           json_extract_string(transfer, '\$.assetIssuer') AS issuer,
            COUNT(*) AS transfers,
            SUM(json_extract_string(transfer, '\$.amount')::HUGEINT) AS volume
     FROM read_json('/dev/stdin')
     WHERE transfer IS NOT NULL
-    GROUP BY asset ORDER BY volume DESC"</pre></div>
+    GROUP BY asset, issuer ORDER BY volume DESC"</pre></div>
 <p class="measure small muted">See <a href="https://github.com/withObsrvr/nebu/blob/main/docs/DUCKDB_COOKBOOK.md">docs/DUCKDB_COOKBOOK.md</a> for deeper recipes — windowing, joins, exports to Parquet.</p></section>
 
 <section class="stack gap-16"><h2 id="follow">6. Follow live</h2>
 <p class="measure">Omit <code class="ic">--end-ledger</code> to stream continuously, or compose <code class="ic">nebu fetch --follow</code> with the processor over stdin.</p>
 <div data-code class="code-block code-block--inline"><pre class="code-block__pre">token-transfer --start-ledger 60200000 \
-  | jq -c 'select(.transfer.assetCode == "USDC" and (.transfer.amount | tonumber) &gt; 1000000)'</pre><button type="button" data-copy class="copy-btn">Copy</button></div>
+  | jq -c 'select(.transfer.assetCode == "USDC"
+      and .transfer.assetIssuer == "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN" and (.transfer.amount | tonumber) &gt; 1000000)'</pre><button type="button" data-copy class="copy-btn">Copy</button></div>
 <p class="measure small muted">The threshold is a coarse filter: <code class="ic">tonumber</code> can round amounts above 2<sup>53</sup> stroops. Use <a href="processors.html#amount-filter"><code class="ic">amount-filter --min</code></a> for an exact, inclusive cut-off on amounts that fit in a signed 64-bit integer.</p></section>
 
 <section class="stack gap-16"><h2 id="separate">7. Fetch and process separately</h2>
