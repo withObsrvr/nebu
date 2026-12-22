@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"unicode"
 
 	"github.com/spf13/cobra"
 	nebuErrors "github.com/withObsrvr/nebu/pkg/errors"
@@ -66,7 +67,11 @@ Examples:
 			}
 
 			// Build and install
-			return installProcessorSmart(proc, installPath)
+			if err := installProcessorSmart(proc, installPath); err != nil {
+				return err
+			}
+			printPostInstallUsage(proc)
+			return nil
 		},
 	}
 
@@ -88,6 +93,34 @@ func getDefaultInstallPath() string {
 
 	// Last resort
 	return "/usr/local/bin"
+}
+
+// printPostInstallUsage uses the registry's usage examples. Quick starts
+// often repeat the install command, so only consumption examples are shown.
+func printPostInstallUsage(proc *registry.ProcessorEntry) {
+	logInfo("")
+	logInfo("You can now run:")
+	logInfo("  %s --help", proc.Name)
+	for _, example := range proc.Examples {
+		if example.Comment != "Examples" || strings.TrimSpace(example.Command) == "" {
+			continue
+		}
+		for _, line := range strings.Split(example.Command, "\n") {
+			// Registry text can be printed to a terminal. Drop control
+			// characters before displaying the example, including escape codes.
+			line = strings.Map(func(r rune) rune {
+				if r == '\t' {
+					return ' '
+				}
+				if unicode.IsControl(r) {
+					return -1
+				}
+				return r
+			}, line)
+			logInfo("  %s", line)
+		}
+		break
+	}
 }
 
 // installProcessorSmart auto-detects whether to build locally or use go install
@@ -147,10 +180,6 @@ func installProcessorLocal(name, processorPath, installPath string) error {
 
 	installedPath := filepath.Join(installPath, binaryName)
 	logInfo("Installed: %s", installedPath)
-	logInfo("")
-	logInfo("You can now run:")
-	logInfo("  %s --help", binaryName)
-	logInfo("  nebu fetch 60200000 60200100 | %s", binaryName)
 
 	return nil
 }
@@ -180,10 +209,6 @@ func installProcessorModule(name, modulePackage, installPath string) error {
 
 	installedPath := filepath.Join(installPath, name)
 	logInfo("Installed: %s", installedPath)
-	logInfo("")
-	logInfo("You can now run:")
-	logInfo("  %s --help", name)
-	logInfo("  nebu fetch 60200000 60200100 | %s", name)
 
 	return nil
 }
