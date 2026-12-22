@@ -136,7 +136,7 @@ the answer has to be deterministic, and treat the close time as a label.
 
 ## Ad-Hoc Analytics (No Persistence)
 
-Query event streams directly without saving to disk:
+Query event streams directly without saving to disk. Group by asset code and issuer together: different issuers can use the same code, and grouping by code alone adds unrelated assets up. Native XLM has an empty issuer.
 
 ```bash
 # Count transfers by asset
@@ -144,11 +144,12 @@ token-transfer --start-ledger 60200000 --end-ledger 60200100 | \
   duckdb -c "
     SELECT
       json_extract_string(transfer, '$.assetCode') as asset_code,
+      json_extract_string(transfer, '$.assetIssuer') as asset_issuer,
       COUNT(*) as transfer_count,
       SUM(json_extract_string(transfer, '$.amount')::HUGEINT) as total_volume
     FROM read_json('/dev/stdin')
     WHERE transfer IS NOT NULL
-    GROUP BY asset_code
+    GROUP BY asset_code, asset_issuer
     ORDER BY total_volume DESC
   "
 
@@ -158,11 +159,12 @@ token-transfer --start-ledger 60200000 --end-ledger 60200100 | \
     SELECT
       json_extract_string(transfer, '$.from') as from_address,
       json_extract_string(transfer, '$.to') as to_address,
-      CAST(json_extract_string(transfer, '$.amount') AS DOUBLE) / 10000000.0 as amount_decimal,
+      json_extract_string(transfer, '$.amount')::HUGEINT as amount_stroops,
+      json_extract_string(transfer, '$.amount')::HUGEINT / 1e7 as amount_display,
       json_extract_string(transfer, '$.assetCode') as asset
     FROM read_json('/dev/stdin')
     WHERE transfer IS NOT NULL
-    ORDER BY CAST(json_extract_string(transfer, '$.amount') AS DOUBLE) DESC
+    ORDER BY amount_stroops DESC
     LIMIT 10
   "
 ```
@@ -187,6 +189,7 @@ token-transfer --start-ledger 60200000 --end-ledger 60200100 | \
     WHERE
       transfer IS NOT NULL
       AND json_extract_string(transfer, '$.assetCode') = 'USDC'
+      AND json_extract_string(transfer, '$.assetIssuer') = 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN'
   "
 
 # Query transformed data
@@ -243,19 +246,21 @@ token-transfer --start-ledger 60200000 --end-ledger 60300000 | \
       SELECT
         json_extract(meta, '$.ledgerSequence') as ledger_sequence,
         json_extract_string(transfer, '$.assetCode') as asset_code,
+        json_extract_string(transfer, '$.assetIssuer') as asset_issuer,
         COUNT(*) as event_count,
         SUM(json_extract_string(transfer, '$.amount')::HUGEINT) as volume
       FROM read_json('/dev/stdin')
       WHERE transfer IS NOT NULL
-      GROUP BY ledger_sequence, asset_code
+      GROUP BY ledger_sequence, asset_code, asset_issuer
     )
     SELECT
       ledger_sequence,
       asset_code,
+      asset_issuer,
       event_count,
       volume,
       AVG(volume) OVER (
-        PARTITION BY asset_code
+        PARTITION BY asset_code, asset_issuer
         ORDER BY ledger_sequence
         ROWS BETWEEN 99 PRECEDING AND CURRENT ROW
       ) as moving_avg_100_ledgers

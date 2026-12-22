@@ -27,16 +27,16 @@
 token-transfer --start-ledger 60200000 --end-ledger 60200001 | jq</pre><button type="button" data-copy class="copy-btn">Copy</button></div>
 <div style="display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14.5px"><a href="https://github.com/withObsrvr/nebu-processor-registry/tree/main/processors/token-transfer">Source</a><a href="schemas.html">Schema</a><a href="https://github.com/withObsrvr/nebu-processor-registry/blob/main/processors/token-transfer/cmd/token-transfer/progress.go">Progress-bar hook</a></div></article>
 <article class="entry"><div class="row-wrap"><h3 id="contract-events" class="h3-mono">contract-events</h3><span class="pill pill--accent">origin</span></div>
-<p class="measure">Soroban diagnostic events emitted by smart contracts during execution. Per-contract filtering via the payload's contractAddress field.</p>
-<dl class="meta-list"><div class="meta-list__row"><dt class="meta-list__key">Emits</dt><dd class="meta-list__val"><code class="ic">nebu.contract_events.v1</code> — one event per diagnostic emission</dd></div><div class="meta-list__row"><dt class="meta-list__key">Use for</dt><dd class="meta-list__val">AMM swaps · oracle updates · custom protocol telemetry</dd></div></dl>
+<p class="measure">Soroban events emitted by smart contracts during execution. Per-contract filtering via the top-level contractId field, per-kind via eventType.</p>
+<dl class="meta-list"><div class="meta-list__row"><dt class="meta-list__key">Emits</dt><dd class="meta-list__val"><code class="ic">nebu.contract_events.v1</code> — one event per contract event emission</dd></div><div class="meta-list__row"><dt class="meta-list__key">Use for</dt><dd class="meta-list__val">AMM swaps · oracle updates · custom protocol telemetry</dd></div></dl>
 <div data-code class="code-block code-block--inline"><pre class="code-block__pre">nebu install contract-events
 contract-events --start-ledger 60200000 \
-  | jq 'select(.event.contractAddress == "CAQ...")'</pre><button type="button" data-copy class="copy-btn">Copy</button></div></article>
+  | jq 'select(.contractId == "CAQ...")'</pre><button type="button" data-copy class="copy-btn">Copy</button></div></article>
 <article class="entry"><div class="row-wrap"><h3 id="contract-invocation" class="h3-mono">contract-invocation</h3><span class="pill pill--accent">origin</span></div>
-<p class="measure">Surface every Soroban contract invocation with its function name, arguments, and sub-invocation tree. One event per InvokeHostFunction operation.</p>
+<p class="measure">Surface every Soroban contract invocation with its function name, arguments, cross-contract calls, and state changes. One event per InvokeHostFunction operation.</p>
 <dl class="meta-list"><div class="meta-list__row"><dt class="meta-list__key">Emits</dt><dd class="meta-list__val"><code class="ic">nebu.contract_invocation.v1</code></dd></div><div class="meta-list__row"><dt class="meta-list__key">Use for</dt><dd class="meta-list__val">Call tracing · function popularity · auth tree inspection</dd></div></dl>
 <div data-code class="code-block code-block--inline"><pre class="code-block__pre">nebu install contract-invocation
-contract-invocation --start-ledger 60200000 --end-ledger 60200100 | jq .function</pre><button type="button" data-copy class="copy-btn">Copy</button></div></article>
+contract-invocation --start-ledger 60200000 --end-ledger 60200100 | jq .functionName</pre><button type="button" data-copy class="copy-btn">Copy</button></div></article>
 <article class="entry"><div class="row-wrap"><h3 id="contract-invocation-extractor" class="h3-mono">contract-invocation-extractor</h3><span class="pill pill--accent">origin</span></div>
 <p class="measure">Project-specific contract invocations — extracts named functions with typed arguments based on a user-supplied contract spec. Useful when you know the protocol and want strongly-typed events instead of raw XDR SCVals.</p>
 <dl class="meta-list"><div class="meta-list__row"><dt class="meta-list__key">Emits</dt><dd class="meta-list__val"><code class="ic">nebu.contract_invocation.extracted.v1</code></dd></div><div class="meta-list__row"><dt class="meta-list__key">Use for</dt><dd class="meta-list__val">Protocol-aware indexers (Blend, Soroswap, etc.)</dd></div></dl></article>
@@ -51,11 +51,11 @@ transaction-stats --start-ledger 60200000 --end-ledger 60200100 \
 <section class="stack gap-16"><h2 id="transforms">Transforms</h2>
 <p class="measure">Read NDJSON from stdin, emit NDJSON to stdout. Pass through <code class="ic">_schema</code> and <code class="ic">_nebu_version</code> unchanged.</p>
 <article class="entry"><div class="row-wrap"><h3 id="usdc-filter" class="h3-mono">usdc-filter</h3><span class="pill pill--teal">transform</span></div>
-<p class="measure">Keep only events where transfer.assetCode is USDC and the issuer matches Circle's canonical issuer. Sugar over a jq predicate.</p>
+<p class="measure">Keep only transfers whose transfer.assetCode is USDC. It does not check the issuer, so other assets that use the code USDC also pass. To match one issuer, use <a href="https://github.com/withObsrvr/nebu-processor-registry/tree/main/processors/jq-issued-asset">jq-issued-asset</a>.</p>
 <div data-code class="code-block code-block--inline"><pre class="code-block__pre">token-transfer --start-ledger 60200000 --end-ledger 60200100 | usdc-filter</pre><button type="button" data-copy class="copy-btn">Copy</button></div></article>
 <article class="entry"><div class="row-wrap"><h3 id="amount-filter" class="h3-mono">amount-filter</h3><span class="pill pill--teal">transform</span></div>
-<p class="measure">Drop events below a minimum or above a maximum amount threshold.</p>
-<dl class="meta-list"><div class="meta-list__row"><dt class="meta-list__key">Flags</dt><dd class="meta-list__val"><code class="ic">--min</code> <code class="ic">--max</code> <code class="ic">--field</code> (dot path, default transfer.amount)</dd></div></dl>
+<p class="measure">Drop events below a minimum or above a maximum amount, both inclusive and in stroops. Compares exact integers; events without an amount, or with one beyond a signed 64-bit integer, are dropped.</p>
+<dl class="meta-list"><div class="meta-list__row"><dt class="meta-list__key">Flags</dt><dd class="meta-list__val"><code class="ic">--min</code> <code class="ic">--max</code> <code class="ic">--asset</code> (asset code only; the issuer is not checked)</dd></div></dl>
 <div data-code class="code-block code-block--inline"><pre class="code-block__pre">token-transfer --start-ledger 60200000 | amount-filter --min 1000000</pre><button type="button" data-copy class="copy-btn">Copy</button></div></article>
 <article class="entry"><div class="row-wrap"><h3 id="dedup" class="h3-mono">dedup</h3><span class="pill pill--teal">transform</span></div>
 <p class="measure">Keyed deduplication over a sliding window.</p>

@@ -73,11 +73,12 @@ $ token-transfer --start-ledger 60200000</pre><button type="button" data-copy cl
 <div data-code class="code-block code-block--inline"><pre class="code-block__pre">$ token-transfer --start-ledger 60200000 --end-ledger 60200100 \
   | duckdb -c "
     SELECT json_extract_string(transfer, '\$.assetCode') AS asset,
+           json_extract_string(transfer, '\$.assetIssuer') AS issuer,
            COUNT(*) AS transfers,
-           SUM(CAST(json_extract_string(transfer, '\$.amount') AS DOUBLE)) AS volume
+           SUM(json_extract_string(transfer, '\$.amount')::HUGEINT) AS volume
     FROM read_json('/dev/stdin')
     WHERE transfer IS NOT NULL
-    GROUP BY asset ORDER BY volume DESC"</pre><button type="button" data-copy class="copy-btn">Copy</button></div></div>
+    GROUP BY asset, issuer ORDER BY volume DESC"</pre><button type="button" data-copy class="copy-btn">Copy</button></div></div>
 <div class="stack gap-10"><h3>Fan-out: NATS + file + terminal</h3>
 <div data-code class="code-block code-block--inline"><pre class="code-block__pre">$ token-transfer --start-ledger 60200000 \
   | tee &gt;(nats-sink --subject "stellar.live" --jetstream) \
