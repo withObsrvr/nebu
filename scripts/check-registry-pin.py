@@ -12,10 +12,9 @@ behind, and `docs-smoke` spent that time comparing the documented samples
 against processors built before `meta.closedAt` existed. Every check passed.
 The checks were right; they were reading an old product.
 
-So this one asks the module proxy what the newest published version of each
-module `build-processors` installs is, and fails when any of them is newer
-than the pin. It is a reminder with teeth, not a merge gate: docs-smoke is
-not what CI enforces.
+This check compares the pin against the registry's main branch, falling
+back to the module proxy when Git cannot reach the registry. Docs smoke
+runs it on pull requests and on a schedule.
 
 Usage: check-registry-pin.py <justfile>
 """
@@ -56,7 +55,8 @@ PIN = re.compile(r'^registry_version\s*:=\s*"([^"]+)"', re.MULTILINE)
 # the end of the file. Stopping at the first `echo` would cut the body off
 # above the loop.
 RECIPE = re.compile(r"^build-processors:.*?(?=^\S|\Z)", re.MULTILINE | re.DOTALL)
-FOR_LOOP = re.compile(r"for p in ([^;]+); do", re.DOTALL)
+PROCESSOR_ARRAY = re.compile(r"^\s+processors=\(([^)]*)\)", re.MULTILINE)
+PROCESSOR_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 # A pseudo-version carries the commit's UTC timestamp: v0.0.0-YYYYMMDDHHMMSS-abcdef123456
 STAMP = re.compile(r"\d+\.\d+\.\d+-(\d{14})-")
 
@@ -74,12 +74,12 @@ def processors_of(justfile):
     recipe = RECIPE.search(text)
     if not recipe:
         sys.exit(f"no build-processors recipe found in {justfile}")
-    loop = FOR_LOOP.search(recipe.group(0))
-    if not loop:
-        sys.exit(f"build-processors in {justfile} no longer loops over a processor list")
-    names = loop.group(1).replace("\\\n", " ").split()
-    if not names:
-        sys.exit(f"build-processors in {justfile} installs no processors")
+    array = PROCESSOR_ARRAY.search(recipe.group(0))
+    if not array:
+        sys.exit(f"declare a literal processors=(...) array in build-processors in {justfile}")
+    names = array.group(1).replace("\\\n", " ").split()
+    if not names or any(not PROCESSOR_NAME.fullmatch(name) for name in names):
+        sys.exit(f"processors=(...) in {justfile} must list literal processor names")
     return names
 
 
