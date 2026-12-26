@@ -83,3 +83,5 @@ histories and release artifacts need separate measurements.
 - Ontology definitions and Lake semantic bindings are evidence-backed
   proposals. Initial domain steward approval is required before treating a
   definition or binding as governed.
+
+The [replay rows](evidence/g1/replay.ndjson), [benchmark output](evidence/g1/benchmark.json), and [merge-gate log](evidence/g1/ci.log.txt) are included for review. The log records the accepted implementation at commit `2f95300`.
