@@ -1,0 +1,329 @@
+{
+  "name": "token-transfer",
+  "type": "origin",
+  "version": "0.3.0",
+  "description": "Stream token transfer events from Stellar ledgers (transfers, mints, burns, clawbacks, fees)",
+  "schema": {
+    "id": "nebu.token_transfer.v1",
+    "output": {
+      "$defs": {
+        "nebu.ttp.Burn": {
+          "properties": {
+            "amount": {
+              "type": "string"
+            },
+            "assetCode": {
+              "type": "string"
+            },
+            "assetIssuer": {
+              "type": "string"
+            },
+            "assetType": {
+              "type": "string"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "title": "Burn",
+          "type": "object"
+        },
+        "nebu.ttp.Clawback": {
+          "properties": {
+            "amount": {
+              "type": "string"
+            },
+            "assetCode": {
+              "type": "string"
+            },
+            "assetIssuer": {
+              "type": "string"
+            },
+            "assetType": {
+              "type": "string"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "title": "Clawback",
+          "type": "object"
+        },
+        "nebu.ttp.EventMeta": {
+          "properties": {
+            "closedAt": {
+              "type": "string"
+            },
+            "closedAtUnix": {
+              "format": "int64",
+              "type": "string"
+            },
+            "contractAddress": {
+              "type": "string"
+            },
+            "eventId": {
+              "type": "string"
+            },
+            "eventIndex": {
+              "format": "uint32",
+              "type": "integer"
+            },
+            "inSuccessfulTx": {
+              "type": "boolean"
+            },
+            "ledgerSequence": {
+              "format": "uint32",
+              "type": "integer"
+            },
+            "operationIndex": {
+              "format": "uint32",
+              "type": "integer"
+            },
+            "operationIndexValue": {
+              "format": "uint32",
+              "type": "integer"
+            },
+            "toMuxedInfo": {
+              "$ref": "#/$defs/nebu.ttp.MuxedInfo"
+            },
+            "transactionIndex": {
+              "format": "uint32",
+              "type": "integer"
+            },
+            "txHash": {
+              "type": "string"
+            }
+          },
+          "title": "EventMeta",
+          "type": "object"
+        },
+        "nebu.ttp.Fee": {
+          "properties": {
+            "amount": {
+              "type": "string"
+            },
+            "assetCode": {
+              "type": "string"
+            },
+            "assetIssuer": {
+              "type": "string"
+            },
+            "assetType": {
+              "type": "string"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "title": "Fee",
+          "type": "object"
+        },
+        "nebu.ttp.Mint": {
+          "properties": {
+            "amount": {
+              "type": "string"
+            },
+            "assetCode": {
+              "type": "string"
+            },
+            "assetIssuer": {
+              "type": "string"
+            },
+            "assetType": {
+              "type": "string"
+            },
+            "to": {
+              "type": "string"
+            }
+          },
+          "title": "Mint",
+          "type": "object"
+        },
+        "nebu.ttp.MuxedInfo": {
+          "oneOf": [
+            {
+              "required": [
+                "text"
+              ]
+            },
+            {
+              "required": [
+                "id"
+              ]
+            },
+            {
+              "required": [
+                "hash"
+              ]
+            }
+          ],
+          "properties": {
+            "hash": {
+              "format": "byte",
+              "type": "string"
+            },
+            "id": {
+              "format": "uint64",
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "title": "MuxedInfo",
+          "type": "object"
+        },
+        "nebu.ttp.TokenTransferEvent": {
+          "oneOf": [
+            {
+              "required": [
+                "transfer"
+              ]
+            },
+            {
+              "required": [
+                "mint"
+              ]
+            },
+            {
+              "required": [
+                "burn"
+              ]
+            },
+            {
+              "required": [
+                "clawback"
+              ]
+            },
+            {
+              "required": [
+                "fee"
+              ]
+            }
+          ],
+          "properties": {
+            "burn": {
+              "$ref": "#/$defs/nebu.ttp.Burn"
+            },
+            "clawback": {
+              "$ref": "#/$defs/nebu.ttp.Clawback"
+            },
+            "fee": {
+              "$ref": "#/$defs/nebu.ttp.Fee"
+            },
+            "meta": {
+              "$ref": "#/$defs/nebu.ttp.EventMeta"
+            },
+            "mint": {
+              "$ref": "#/$defs/nebu.ttp.Mint"
+            },
+            "transfer": {
+              "$ref": "#/$defs/nebu.ttp.Transfer"
+            }
+          },
+          "title": "TokenTransferEvent",
+          "type": "object"
+        },
+        "nebu.ttp.Transfer": {
+          "properties": {
+            "amount": {
+              "type": "string"
+            },
+            "assetCode": {
+              "type": "string"
+            },
+            "assetIssuer": {
+              "type": "string"
+            },
+            "assetType": {
+              "type": "string"
+            },
+            "from": {
+              "type": "string"
+            },
+            "to": {
+              "type": "string"
+            }
+          },
+          "title": "Transfer",
+          "type": "object"
+        }
+      },
+      "$ref": "#/$defs/nebu.ttp.TokenTransferEvent",
+      "$schema": "https://json-schema.org/draft/2020-12/schema"
+    }
+  },
+  "flags": [
+    {
+      "name": "end-ledger",
+      "type": "uint32",
+      "required": false,
+      "description": "End ledger sequence (0 for unbounded)",
+      "default": "0"
+    },
+    {
+      "name": "last",
+      "type": "uint32",
+      "required": false,
+      "description": "Process the most recent N ledgers instead of an explicit range (or set NEBU_LAST)",
+      "default": "0"
+    },
+    {
+      "name": "network",
+      "type": "string",
+      "required": false,
+      "description": "Network passphrase",
+      "default": "Public Global Stellar Network ; September 2015"
+    },
+    {
+      "name": "on-ledger-error",
+      "type": "string",
+      "required": false,
+      "description": "What an unprocessable ledger means for the run: 'best-effort' (continue, report coverage) or 'strict' (stop) (or set NEBU_ON_LEDGER_ERROR)"
+    },
+    {
+      "name": "program-status",
+      "type": "string",
+      "required": false,
+      "description": "program status reporting: auto, always, or never (or set NEBU_PROGRAM_STATUS)",
+      "default": "auto"
+    },
+    {
+      "name": "quiet",
+      "type": "bool",
+      "required": false,
+      "description": "Suppress non-error output",
+      "default": "false"
+    },
+    {
+      "name": "rpc-url",
+      "type": "string",
+      "required": false,
+      "description": "Stellar RPC endpoint",
+      "default": "https://archive-rpc.lightsail.network"
+    },
+    {
+      "name": "start-ledger",
+      "type": "uint32",
+      "required": false,
+      "description": "Start ledger sequence",
+      "default": "0"
+    },
+    {
+      "name": "status-file",
+      "type": "string",
+      "required": false,
+      "description": "write nebu.status.v1 NDJSON updates to a dedicated file (or set NEBU_STATUS_FILE)"
+    }
+  ],
+  "examples": [
+    {
+      "comment": "Use the standard mode, compatible with all ledger types",
+      "command": "token-transfer --start-ledger 60200000 --end-ledger 60200100"
+    },
+    {
+      "comment": "Use only with ledgers containing CAP-67 unified events",
+      "command": "token-transfer --unified-events --start-ledger 60200000 --end-ledger 60200100"
+    }
+  ]
+}

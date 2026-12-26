@@ -1,0 +1,258 @@
+{
+  "name": "contract-invocation",
+  "type": "origin",
+  "version": "0.1.0",
+  "description": "Stream contract invocation events from Stellar ledgers (function calls, cross-contract calls, state changes)",
+  "schema": {
+    "id": "nebu.contract_invocation.v1",
+    "output": {
+      "$defs": {
+        "nebu.contract_invocation.ContractCall": {
+          "properties": {
+            "arguments": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "authType": {
+              "type": "string"
+            },
+            "callDepth": {
+              "format": "uint32",
+              "type": "integer"
+            },
+            "executionOrder": {
+              "format": "uint32",
+              "type": "integer"
+            },
+            "fromContract": {
+              "type": "string"
+            },
+            "function": {
+              "type": "string"
+            },
+            "successful": {
+              "type": "boolean"
+            },
+            "toContract": {
+              "type": "string"
+            }
+          },
+          "title": "ContractCall",
+          "type": "object"
+        },
+        "nebu.contract_invocation.ContractInvocation": {
+          "properties": {
+            "arguments": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "contractCalls": {
+              "items": {
+                "$ref": "#/$defs/nebu.contract_invocation.ContractCall"
+              },
+              "type": "array"
+            },
+            "contractId": {
+              "type": "string"
+            },
+            "diagnosticEvents": {
+              "items": {
+                "$ref": "#/$defs/nebu.contract_invocation.DiagnosticEvent"
+              },
+              "type": "array"
+            },
+            "functionName": {
+              "type": "string"
+            },
+            "invokingAccount": {
+              "type": "string"
+            },
+            "meta": {
+              "$ref": "#/$defs/nebu.contract_invocation.EventMeta"
+            },
+            "stateChanges": {
+              "items": {
+                "$ref": "#/$defs/nebu.contract_invocation.StateChange"
+              },
+              "type": "array"
+            },
+            "successful": {
+              "type": "boolean"
+            },
+            "ttlExtensions": {
+              "items": {
+                "$ref": "#/$defs/nebu.contract_invocation.TtlExtension"
+              },
+              "type": "array"
+            }
+          },
+          "title": "ContractInvocation",
+          "type": "object"
+        },
+        "nebu.contract_invocation.DiagnosticEvent": {
+          "properties": {
+            "contractId": {
+              "type": "string"
+            },
+            "data": {
+              "type": "string"
+            },
+            "eventType": {
+              "format": "uint32",
+              "type": "integer"
+            },
+            "inSuccessfulCall": {
+              "type": "boolean"
+            },
+            "topics": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "title": "DiagnosticEvent",
+          "type": "object"
+        },
+        "nebu.contract_invocation.EventMeta": {
+          "properties": {
+            "closedAt": {
+              "type": "string"
+            },
+            "closedAtUnix": {
+              "format": "int64",
+              "type": "string"
+            },
+            "inSuccessfulTx": {
+              "type": "boolean"
+            },
+            "ledgerSequence": {
+              "format": "uint32",
+              "type": "integer"
+            },
+            "operationIndex": {
+              "format": "uint32",
+              "type": "integer"
+            },
+            "transactionIndex": {
+              "format": "uint32",
+              "type": "integer"
+            },
+            "txHash": {
+              "type": "string"
+            }
+          },
+          "title": "EventMeta",
+          "type": "object"
+        },
+        "nebu.contract_invocation.StateChange": {
+          "properties": {
+            "contractId": {
+              "type": "string"
+            },
+            "key": {
+              "type": "string"
+            },
+            "newValue": {
+              "type": "string"
+            },
+            "oldValue": {
+              "type": "string"
+            },
+            "operation": {
+              "type": "string"
+            }
+          },
+          "title": "StateChange",
+          "type": "object"
+        },
+        "nebu.contract_invocation.TtlExtension": {
+          "properties": {
+            "contractId": {
+              "type": "string"
+            },
+            "newTtl": {
+              "format": "uint32",
+              "type": "integer"
+            },
+            "oldTtl": {
+              "format": "uint32",
+              "type": "integer"
+            }
+          },
+          "title": "TtlExtension",
+          "type": "object"
+        }
+      },
+      "$ref": "#/$defs/nebu.contract_invocation.ContractInvocation",
+      "$schema": "https://json-schema.org/draft/2020-12/schema"
+    }
+  },
+  "flags": [
+    {
+      "name": "end-ledger",
+      "type": "uint32",
+      "required": false,
+      "description": "End ledger sequence (0 for unbounded)",
+      "default": "0"
+    },
+    {
+      "name": "last",
+      "type": "uint32",
+      "required": false,
+      "description": "Process the most recent N ledgers instead of an explicit range (or set NEBU_LAST)",
+      "default": "0"
+    },
+    {
+      "name": "network",
+      "type": "string",
+      "required": false,
+      "description": "Network passphrase",
+      "default": "Public Global Stellar Network ; September 2015"
+    },
+    {
+      "name": "on-ledger-error",
+      "type": "string",
+      "required": false,
+      "description": "What an unprocessable ledger means for the run: 'best-effort' (continue, report coverage) or 'strict' (stop) (or set NEBU_ON_LEDGER_ERROR)"
+    },
+    {
+      "name": "program-status",
+      "type": "string",
+      "required": false,
+      "description": "program status reporting: auto, always, or never (or set NEBU_PROGRAM_STATUS)",
+      "default": "auto"
+    },
+    {
+      "name": "quiet",
+      "type": "bool",
+      "required": false,
+      "description": "Suppress non-error output",
+      "default": "false"
+    },
+    {
+      "name": "rpc-url",
+      "type": "string",
+      "required": false,
+      "description": "Stellar RPC endpoint",
+      "default": "https://archive-rpc.lightsail.network"
+    },
+    {
+      "name": "start-ledger",
+      "type": "uint32",
+      "required": false,
+      "description": "Start ledger sequence",
+      "default": "0"
+    },
+    {
+      "name": "status-file",
+      "type": "string",
+      "required": false,
+      "description": "write nebu.status.v1 NDJSON updates to a dedicated file (or set NEBU_STATUS_FILE)"
+    }
+  ]
+}

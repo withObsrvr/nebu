@@ -1,0 +1,394 @@
+{
+  "name": "contract-events",
+  "type": "origin",
+  "version": "0.1.0",
+  "description": "Extract all contract events from Stellar ledgers",
+  "schema": {
+    "id": "nebu.contract_events.v1",
+    "output": {
+      "$defs": {
+        "contract_events.ContractEvent": {
+          "properties": {
+            "closedAt": {
+              "type": "string"
+            },
+            "contractId": {
+              "type": "string"
+            },
+            "dataDecoded": {
+              "$ref": "#/$defs/contract_events.ScVal"
+            },
+            "dataXdr": {
+              "type": "string"
+            },
+            "diagnosticEvents": {
+              "items": {
+                "$ref": "#/$defs/contract_events.DiagnosticEvent"
+              },
+              "type": "array"
+            },
+            "eventIndex": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "eventType": {
+              "type": "string"
+            },
+            "inSuccessfulTx": {
+              "type": "boolean"
+            },
+            "ledgerSequence": {
+              "format": "uint32",
+              "type": "integer"
+            },
+            "networkPassphrase": {
+              "type": "string"
+            },
+            "operationIndex": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "timestamp": {
+              "format": "int64",
+              "type": "string"
+            },
+            "topicDecoded": {
+              "items": {
+                "$ref": "#/$defs/contract_events.ScVal"
+              },
+              "type": "array"
+            },
+            "topicXdr": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "transactionHash": {
+              "type": "string"
+            },
+            "transactionIndex": {
+              "format": "uint32",
+              "type": "integer"
+            },
+            "type": {
+              "enum": [
+                "CONTRACT",
+                "DIAGNOSTIC",
+                "SYSTEM"
+              ],
+              "title": "ContractEventType",
+              "type": "string"
+            }
+          },
+          "title": "ContractEvent",
+          "type": "object"
+        },
+        "contract_events.DiagnosticEvent": {
+          "properties": {
+            "contractId": {
+              "type": "string"
+            },
+            "dataDecoded": {
+              "$ref": "#/$defs/contract_events.ScVal"
+            },
+            "eventType": {
+              "type": "string"
+            },
+            "inSuccessfulContractCall": {
+              "type": "boolean"
+            },
+            "topicDecoded": {
+              "items": {
+                "$ref": "#/$defs/contract_events.ScVal"
+              },
+              "type": "array"
+            },
+            "type": {
+              "enum": [
+                "CONTRACT",
+                "DIAGNOSTIC",
+                "SYSTEM"
+              ],
+              "title": "ContractEventType",
+              "type": "string"
+            }
+          },
+          "title": "DiagnosticEvent",
+          "type": "object"
+        },
+        "contract_events.ScMap": {
+          "properties": {
+            "entries": {
+              "items": {
+                "$ref": "#/$defs/contract_events.ScMapEntry"
+              },
+              "type": "array"
+            }
+          },
+          "title": "ScMap",
+          "type": "object"
+        },
+        "contract_events.ScMapEntry": {
+          "properties": {
+            "key": {
+              "$ref": "#/$defs/contract_events.ScVal"
+            },
+            "val": {
+              "$ref": "#/$defs/contract_events.ScVal"
+            }
+          },
+          "title": "ScMapEntry",
+          "type": "object"
+        },
+        "contract_events.ScVal": {
+          "oneOf": [
+            {
+              "required": [
+                "boolValue"
+              ]
+            },
+            {
+              "required": [
+                "voidValue"
+              ]
+            },
+            {
+              "required": [
+                "u32Value"
+              ]
+            },
+            {
+              "required": [
+                "i32Value"
+              ]
+            },
+            {
+              "required": [
+                "u64Value"
+              ]
+            },
+            {
+              "required": [
+                "i64Value"
+              ]
+            },
+            {
+              "required": [
+                "u128Value"
+              ]
+            },
+            {
+              "required": [
+                "i128Value"
+              ]
+            },
+            {
+              "required": [
+                "u256Value"
+              ]
+            },
+            {
+              "required": [
+                "i256Value"
+              ]
+            },
+            {
+              "required": [
+                "bytesValue"
+              ]
+            },
+            {
+              "required": [
+                "stringValue"
+              ]
+            },
+            {
+              "required": [
+                "symbolValue"
+              ]
+            },
+            {
+              "required": [
+                "vecValue"
+              ]
+            },
+            {
+              "required": [
+                "mapValue"
+              ]
+            },
+            {
+              "required": [
+                "addressValue"
+              ]
+            },
+            {
+              "required": [
+                "timepointValue"
+              ]
+            },
+            {
+              "required": [
+                "durationValue"
+              ]
+            },
+            {
+              "required": [
+                "ledgerKeyValue"
+              ]
+            }
+          ],
+          "properties": {
+            "addressValue": {
+              "type": "string"
+            },
+            "boolValue": {
+              "type": "boolean"
+            },
+            "bytesValue": {
+              "format": "byte",
+              "type": "string"
+            },
+            "durationValue": {
+              "format": "uint64",
+              "type": "string"
+            },
+            "i128Value": {
+              "type": "string"
+            },
+            "i256Value": {
+              "type": "string"
+            },
+            "i32Value": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "i64Value": {
+              "format": "int64",
+              "type": "string"
+            },
+            "ledgerKeyValue": {
+              "type": "string"
+            },
+            "mapValue": {
+              "$ref": "#/$defs/contract_events.ScMap"
+            },
+            "stringValue": {
+              "type": "string"
+            },
+            "symbolValue": {
+              "type": "string"
+            },
+            "timepointValue": {
+              "type": "string"
+            },
+            "u128Value": {
+              "type": "string"
+            },
+            "u256Value": {
+              "type": "string"
+            },
+            "u32Value": {
+              "format": "uint32",
+              "type": "integer"
+            },
+            "u64Value": {
+              "format": "uint64",
+              "type": "string"
+            },
+            "vecValue": {
+              "$ref": "#/$defs/contract_events.ScVec"
+            },
+            "voidValue": {
+              "$ref": "#/$defs/contract_events.ScVoid"
+            }
+          },
+          "title": "ScVal",
+          "type": "object"
+        },
+        "contract_events.ScVec": {
+          "properties": {
+            "values": {
+              "items": {
+                "$ref": "#/$defs/contract_events.ScVal"
+              },
+              "type": "array"
+            }
+          },
+          "title": "ScVec",
+          "type": "object"
+        },
+        "contract_events.ScVoid": {
+          "title": "ScVoid",
+          "type": "object"
+        }
+      },
+      "$ref": "#/$defs/contract_events.ContractEvent",
+      "$schema": "https://json-schema.org/draft/2020-12/schema"
+    }
+  },
+  "flags": [
+    {
+      "name": "end-ledger",
+      "type": "uint32",
+      "required": false,
+      "description": "End ledger sequence (0 for unbounded)",
+      "default": "0"
+    },
+    {
+      "name": "last",
+      "type": "uint32",
+      "required": false,
+      "description": "Process the most recent N ledgers instead of an explicit range (or set NEBU_LAST)",
+      "default": "0"
+    },
+    {
+      "name": "network",
+      "type": "string",
+      "required": false,
+      "description": "Network passphrase",
+      "default": "Public Global Stellar Network ; September 2015"
+    },
+    {
+      "name": "on-ledger-error",
+      "type": "string",
+      "required": false,
+      "description": "What an unprocessable ledger means for the run: 'best-effort' (continue, report coverage) or 'strict' (stop) (or set NEBU_ON_LEDGER_ERROR)"
+    },
+    {
+      "name": "program-status",
+      "type": "string",
+      "required": false,
+      "description": "program status reporting: auto, always, or never (or set NEBU_PROGRAM_STATUS)",
+      "default": "auto"
+    },
+    {
+      "name": "quiet",
+      "type": "bool",
+      "required": false,
+      "description": "Suppress non-error output",
+      "default": "false"
+    },
+    {
+      "name": "rpc-url",
+      "type": "string",
+      "required": false,
+      "description": "Stellar RPC endpoint",
+      "default": "https://archive-rpc.lightsail.network"
+    },
+    {
+      "name": "start-ledger",
+      "type": "uint32",
+      "required": false,
+      "description": "Start ledger sequence",
+      "default": "0"
+    },
+    {
+      "name": "status-file",
+      "type": "string",
+      "required": false,
+      "description": "write nebu.status.v1 NDJSON updates to a dedicated file (or set NEBU_STATUS_FILE)"
+    }
+  ]
+}

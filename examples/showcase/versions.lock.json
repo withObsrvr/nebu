@@ -1,0 +1,28 @@
+{
+  "platform": "Linux x86_64",
+  "stellar_cli": {
+    "version": "30.1.0",
+    "revision": "91ab0ef30cfe5c01264433970f496d54fac70b7a",
+    "asset": "stellar-cli-30.1.0-x86_64-unknown-linux-gnu.tar.gz",
+    "asset_sha256": "3b63e324c205273d06bced9a629b8b797b39bd160c75badfc261cebf0fcba67b",
+    "executable_sha256": "80ee0fe5a35231b96c0399917bca8b63f4cc0276f2e10b8adabbb7c06ac49afe"
+  },
+  "nebu": {
+    "commit": "68b0f64316fc6bfc0d6718790ca8e5c55896ccf8",
+    "go": "go1.26.12",
+    "stellar_sdk": "v0.9.0",
+    "snapshot_sha256": "aece4b84c55002f1f78c96cda51f9728a7821f91a3624ef38132aa507b04e825"
+  },
+  "registry": {
+    "commit": "8fafc3deeaff3c049628ad12662ef9f060151e11",
+    "module_version": "v0.0.0-20261214163202-8fafc3deeaff"
+  },
+  "d0_fixture": {
+    "rpc_response_sha256": "c2adc74959a9ca149cd92ffd9733d97c93ef7546a9996a42e917687ceaa20281",
+    "lcm_sha256": "0ea06e2fb47a2bf0f5fd1af263e33c1507a9ff916ad56a8462e9d859f3774efe",
+    "network_id": "cee0302d59844d32bdca915c8203dd44b33fbb7edc19051ea37abedf28ecd472",
+    "chain_epoch": "testnet-anchor-6458381-68894fefbc187c24301cb6ba0a8dc0f26172775c05873f879ff2b1d11dff5231",
+    "start": 6458381,
+    "end": 6458382
+  }
+}
