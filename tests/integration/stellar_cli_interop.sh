@@ -63,7 +63,7 @@ jq -e '.result.schema_digest | startswith("sha256:")' "$tmp/schema.json" >/dev/n
 
 # Explicitly verify trusted, locally built reference descriptors against the publication.
 for processor in ledger-change-stats ledger-change-filter ledger-change-file stellar-ledger-adapter stellar-event-adapter; do
-  "$tmp/$processor" --describe-json --manifest-version 2 | jq -Sc . > "$tmp/compiled.json"
+  "$bin/$processor" --describe-json --manifest-version 2 | jq -Sc . > "$tmp/compiled.json"
   "$bin/nebu" capabilities describe "$processor" --release 0.1.0 \
     | jq -Sc '.result.manifest' > "$tmp/indexed.json"
   cmp "$tmp/compiled.json" "$tmp/indexed.json"

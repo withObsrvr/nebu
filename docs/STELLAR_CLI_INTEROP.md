@@ -121,3 +121,21 @@ The snapshot can be reproduced with
 `python3 scripts/generate-capability-snapshot.py`. See the
 [G2 verification report](NEBU_AN_G2_VERIFICATION.md) for the captures,
 checks and certification limits.
+
+A reviewer can inspect the same publication from an immutable source
+revision. Obtain the commit and snapshot checksum from the review evidence,
+download just the metadata, and pass the expected checksum independently
+to Nebu.
+
+```bash
+curl --fail --silent --show-error --max-time 15 \
+  "https://raw.githubusercontent.com/withObsrvr/nebu/$COMMIT/internal/capabilityindex/snapshot.json" \
+  -o "$scratch/snapshot.json"
+nebu capabilities --snapshot "$scratch/snapshot.json" --snapshot-digest "$SNAPSHOT_SHA" \
+  describe stellar-ledger-adapter --release 0.1.0
+```
+
+To stage and verify the matching binaries from a clean source checkout,
+run `scripts/stage-g2-artifacts.sh /absolute/new/staging-directory`. The
+script verifies the bundled snapshot, portable checksum inventory, v2
+descriptors and end-to-end pipeline. Staging is separate from discovery.
