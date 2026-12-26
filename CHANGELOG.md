@@ -8,6 +8,11 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Optional Stellar CLI v30.1.0 adapters preserve captured raw ledger XDR and
+  expose RPC event evidence in a separate NDJSON contract.
+- `nebu capabilities` supports offline search, manifest and schema inspection,
+  and declared port matching from versioned, checksum-pinned metadata.
+
 - Terminal failures and cancellations in `nebu.status.v1` can include a
   machine-readable `diagnostic_code`. Structured status uses fixed failure
   messages and leaves detailed diagnostics on stderr.

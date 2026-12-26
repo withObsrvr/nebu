@@ -1,0 +1,99 @@
+[
+  {
+    "case": "ledger-one",
+    "method": "getLedgers",
+    "params": {
+      "startLedger": 60200000,
+      "pagination": {
+        "limit": 1
+      },
+      "xdrFormat": "base64"
+    }
+  },
+  {
+    "case": "ledger-many",
+    "method": "getLedgers",
+    "params": {
+      "startLedger": 60200000,
+      "pagination": {
+        "limit": 3
+      },
+      "xdrFormat": "base64"
+    }
+  },
+  {
+    "case": "ledger-formatted",
+    "method": "getLedgers",
+    "params": {
+      "startLedger": 60200000,
+      "pagination": {
+        "limit": 3
+      },
+      "xdrFormat": "base64"
+    }
+  },
+  {
+    "case": "ledger-empty",
+    "method": "getLedgers",
+    "params": {
+      "startLedger": 60200000,
+      "pagination": {
+        "limit": 1
+      },
+      "xdrFormat": "base64"
+    }
+  },
+  {
+    "case": "ledger-error",
+    "method": "getLedgers",
+    "params": {
+      "startLedger": 1,
+      "pagination": {
+        "limit": 1
+      },
+      "xdrFormat": "base64"
+    }
+  },
+  {
+    "case": "events-json",
+    "method": "getNetwork",
+    "params": {}
+  },
+  {
+    "case": "events-json",
+    "method": "getEvents",
+    "params": {
+      "startLedger": 60200000,
+      "filters": [
+        {
+          "topics": [],
+          "contractIds": []
+        }
+      ],
+      "pagination": {
+        "limit": 2
+      }
+    }
+  },
+  {
+    "case": "events-raw",
+    "method": "getNetwork",
+    "params": {}
+  },
+  {
+    "case": "events-raw",
+    "method": "getEvents",
+    "params": {
+      "startLedger": 60200000,
+      "filters": [
+        {
+          "topics": [],
+          "contractIds": []
+        }
+      ],
+      "pagination": {
+        "limit": 2
+      }
+    }
+  }
+]

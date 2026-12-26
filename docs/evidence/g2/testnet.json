@@ -1,0 +1,65 @@
+{
+  "rpc_endpoint": "https://soroban-testnet.stellar.org",
+  "horizon_endpoint": "https://horizon-testnet.stellar.org",
+  "network": {
+    "friendbotUrl": "https://friendbot.stellar.org/",
+    "passphrase": "Test SDF Network ; September 2015",
+    "protocolVersion": 30
+  },
+  "horizon_headers": [
+    {
+      "sequence": 6458382,
+      "hash": "7b543f27afb85e3dc5092609c2a6bceb7390a8e1b49f254775a0f32ced767b79",
+      "closed_at": "2026-12-26T20:06:10Z",
+      "protocol_version": 30
+    },
+    {
+      "sequence": 6458381,
+      "hash": "68894fefbc187c24301cb6ba0a8dc0f26172775c05873f879ff2b1d11dff5231",
+      "closed_at": "2026-12-26T20:06:05Z",
+      "protocol_version": 30
+    }
+  ],
+  "captures": {
+    "live-cli": {
+      "capture_sha256": "6f3318ae75f7c28a016e1d39540330f3910d7e4fbc26f678fa2b20f19ce59e6f",
+      "lcm_sha256": "76ddf082f3d8c96d9da68ff0c4b4f8ca5d869faca01c1f4fdb1d412140046b4b",
+      "ledger_hashes": [
+        "68894fefbc187c24301cb6ba0a8dc0f26172775c05873f879ff2b1d11dff5231",
+        "7b543f27afb85e3dc5092609c2a6bceb7390a8e1b49f254775a0f32ced767b79"
+      ]
+    },
+    "live-rpc": {
+      "capture_sha256": "39dfd7c35446a304a59d22fb74d707021fc734a936bf99203e1920f3d7805f8c",
+      "lcm_sha256": "6d48ae48dd59e7353f1c31b877a7afd6642e86ac7478e1ddbe5f8a33dce73e78",
+      "ledger_hashes": [
+        "68894fefbc187c24301cb6ba0a8dc0f26172775c05873f879ff2b1d11dff5231",
+        "7b543f27afb85e3dc5092609c2a6bceb7390a8e1b49f254775a0f32ced767b79"
+      ]
+    },
+    "live-rpc-repeat": {
+      "capture_sha256": "9ed48945318d3fbb522b3899a825058791b7da4b41b2e03f10d0e127053f9dca",
+      "lcm_sha256": "6d48ae48dd59e7353f1c31b877a7afd6642e86ac7478e1ddbe5f8a33dce73e78",
+      "ledger_hashes": [
+        "68894fefbc187c24301cb6ba0a8dc0f26172775c05873f879ff2b1d11dff5231",
+        "7b543f27afb85e3dc5092609c2a6bceb7390a8e1b49f254775a0f32ced767b79"
+      ]
+    },
+    "traced-cli": {
+      "capture_sha256": "bae8eebf7c2e3787c16e012fcccc4889c6101aec7e4a4f21400467aa059da10a",
+      "lcm_sha256": "0ea06e2fb47a2bf0f5fd1af263e33c1507a9ff916ad56a8462e9d859f3774efe",
+      "ledger_hashes": [
+        "68894fefbc187c24301cb6ba0a8dc0f26172775c05873f879ff2b1d11dff5231",
+        "7b543f27afb85e3dc5092609c2a6bceb7390a8e1b49f254775a0f32ced767b79"
+      ]
+    },
+    "traced-rpc": {
+      "capture_sha256": "c2adc74959a9ca149cd92ffd9733d97c93ef7546a9996a42e917687ceaa20281",
+      "lcm_sha256": "0ea06e2fb47a2bf0f5fd1af263e33c1507a9ff916ad56a8462e9d859f3774efe",
+      "ledger_hashes": [
+        "68894fefbc187c24301cb6ba0a8dc0f26172775c05873f879ff2b1d11dff5231",
+        "7b543f27afb85e3dc5092609c2a6bceb7390a8e1b49f254775a0f32ced767b79"
+      ]
+    }
+  }
+}

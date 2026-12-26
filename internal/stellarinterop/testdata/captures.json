@@ -1,0 +1,126 @@
+{
+  "ledger-one": {
+    "argv": [
+      "ledger",
+      "fetch",
+      "60200000",
+      "--limit",
+      "1",
+      "--output",
+      "json",
+      "--xdr-format",
+      "xdr"
+    ],
+    "exit": 0,
+    "stdout_bytes": 1730265,
+    "stderr_bytes": 0,
+    "stdout_sha256": "69e1f1eff413ce9c8e38db4058c0f5eb96e355f360f57b5c94567b27ac9f1fe1",
+    "ledger_count": 1,
+    "archive_byte_parity": true,
+    "xdr_sha256": "1e8a698d1d1ec5b112e9a634b41b477f30eea6f9544d96a594e21a29e162bbb7"
+  },
+  "ledger-many": {
+    "argv": [
+      "ledger",
+      "fetch",
+      "60200000",
+      "--limit",
+      "3",
+      "--output",
+      "json",
+      "--xdr-format",
+      "xdr"
+    ],
+    "exit": 0,
+    "stdout_bytes": 5462983,
+    "stderr_bytes": 0,
+    "stdout_sha256": "b2ca78d6f825efe84cc2c6e527aeac42af3d4b5baf92eaa2e426653379b7ab34",
+    "ledger_count": 3,
+    "archive_byte_parity": true,
+    "xdr_sha256": "7c1345b28bc047cddfb50a02f6833edb2913b927a8af3cc3af4165a06837bec0"
+  },
+  "ledger-formatted": {
+    "argv": [
+      "ledger",
+      "fetch",
+      "60200000",
+      "--limit",
+      "3",
+      "--output",
+      "json-formatted",
+      "--xdr-format",
+      "xdr"
+    ],
+    "exit": 0,
+    "stdout_bytes": 5463209,
+    "stderr_bytes": 0,
+    "stdout_sha256": "5e6ceda732b522e0652cce91fcfa2442cdad4122eea1e705e4cde72b4370c664",
+    "ledger_count": 3,
+    "archive_byte_parity": true,
+    "xdr_sha256": "7c1345b28bc047cddfb50a02f6833edb2913b927a8af3cc3af4165a06837bec0"
+  },
+  "ledger-empty": {
+    "argv": [
+      "ledger",
+      "fetch",
+      "60200000",
+      "--limit",
+      "1",
+      "--output",
+      "json",
+      "--xdr-format",
+      "xdr"
+    ],
+    "exit": 0,
+    "stdout_bytes": 145,
+    "stderr_bytes": 0,
+    "stdout_sha256": "4401370851de24cccb93fec9a4b81a7453c58aaef26192d592a5434060ea6f52"
+  },
+  "ledger-error": {
+    "argv": [
+      "ledger",
+      "fetch",
+      "1",
+      "--limit",
+      "1",
+      "--output",
+      "json",
+      "--xdr-format",
+      "xdr"
+    ],
+    "exit": 1,
+    "stdout_bytes": 0,
+    "stderr_bytes": 97,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "events-json": {
+    "argv": [
+      "events",
+      "--start-ledger",
+      "60200000",
+      "--count",
+      "2",
+      "--output",
+      "json"
+    ],
+    "exit": 0,
+    "stdout_bytes": 588,
+    "stderr_bytes": 0,
+    "stdout_sha256": "3870ad37056f56568275e4996bd35b0fecf88c9f707b25adac47a2a21c77489e"
+  },
+  "events-raw": {
+    "argv": [
+      "events",
+      "--start-ledger",
+      "60200000",
+      "--count",
+      "2",
+      "--output",
+      "raw"
+    ],
+    "exit": 0,
+    "stdout_bytes": 412,
+    "stderr_bytes": 0,
+    "stdout_sha256": "b71acb8d999566f942b5a410fcb9c29a2c069831fdce6e3eaa68c54e82a95556"
+  }
+}
