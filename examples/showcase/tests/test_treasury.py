@@ -25,7 +25,10 @@ class TreasuryIntegration(unittest.TestCase):
                 shutil.copyfile(out / name, duplicate / name)
             scope = json.loads((out / "scope.json").read_bytes())
             rows = (out / "transfers.ndjson").read_bytes().splitlines()
-            row = next(raw for raw in rows if json.loads(raw).get("transfer", {}).get("from") == scope["treasury"])
+            def scoped(raw):
+                transfer = json.loads(raw).get("transfer", {})
+                return (transfer.get("from"), transfer.get("assetIssuer")) == (scope["treasury"], scope["issuer"])
+            row = next(raw for raw in rows if scoped(raw))
             with (duplicate / "transfers.ndjson").open("ab") as target:
                 target.write(row + b"\n")
             sql = (DEMO / "reconcile.sql").read_text()

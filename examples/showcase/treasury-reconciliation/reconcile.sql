@@ -29,6 +29,8 @@ SELECT transfer."to" AS recipient, transfer.amount::HUGEINT AS amount,
        meta.txHash AS transaction_hash, meta.eventId AS event_id,
        meta.operationIndex AS operation_index, meta.ledgerSequence AS ledger
 FROM treasury_scope;
+SELECT CASE WHEN count(*) > 0 THEN error('duplicate scoped event identity') ELSE true END
+FROM (SELECT event_id FROM observed GROUP BY event_id HAVING count(*) > 1);
 CREATE UNIQUE INDEX observed_event_idx ON observed(event_id);
 SELECT CASE WHEN count(*) > 0 THEN error('multiple scoped occurrences for a payment transaction') ELSE true END
 FROM (SELECT transaction_hash FROM observed GROUP BY transaction_hash HAVING count(*) > 1);
