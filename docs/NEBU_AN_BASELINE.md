@@ -13,7 +13,7 @@ revision has no equivalent. None of these designations certifies a release.
 | Processor registry | `8fafc3deeaff3c049628ad12662ef9f060151e11` | Main matches Nebu's pin `v0.0.0-20261214163202-8fafc3deeaff`. Open PRs [45](https://github.com/withObsrvr/nebu-processor-registry/pull/45) (flat asset shape and issuer filtering) and [21](https://github.com/withObsrvr/nebu-processor-registry/pull/21) (vulnerability scanning) are outside the baseline. |
 | Flowctl | `0b53ffdf197875b06f781144274c7588308e469f` | Portable runner, trusted descriptor probes, status observer and bounded delivery. |
 | Flow-proto | `cf509a665891d584928e49d7826df2806de7c877` | Flowctl pins v0.1.3. An untracked modernization draft was outside the checked-in baseline. |
-| Stellar-extract | `e5906dc4a2c01485db0fd98de35613cc4d6d52d1` | Native-extraction comparison. Nebu and stellar-extract pin go-stellar-sdk v0.9.0. |
+| Stellar-extract | `e5906dc4a2c01485db0fd98de35613cc4d6d52d1` (local HEAD), `e0dc585de230d90ddace822b452a4e2c321fa06d` (native replay sources) | The inspected working copies of `native_ledger.go` and `native_changes.go` are untracked at local HEAD and match their blobs in local `origin/main` at `e0dc585`. The native replay comparison is attributed to that revision. Nebu and stellar-extract pin go-stellar-sdk v0.9.0. |
 
 GitHub reported no open PRs in Nebu, Flowctl or Flow-proto at inspection.
 Local tools were Go 1.26.12 linux/amd64, just 1.51.0, Nix 2.34.8 and jq
