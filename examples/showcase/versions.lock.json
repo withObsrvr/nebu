@@ -24,5 +24,11 @@
     "chain_epoch": "testnet-anchor-6458381-68894fefbc187c24301cb6ba0a8dc0f26172775c05873f879ff2b1d11dff5231",
     "start": 6458381,
     "end": 6458382
+  },
+  "duckdb": {
+    "version": "v1.4.3",
+    "asset": "duckdb_cli-linux-amd64.zip",
+    "asset_sha256": "7a9e36141a71a353f54dfbeed607a5218c3425ce2d417610da08443259a12f7c",
+    "executable_sha256": "3ca23d333905e2cad6651cdc435283bc475bd769a95881a41a02c099f14d32f3"
   }
 }
