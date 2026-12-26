@@ -321,3 +321,7 @@ showcase-test:
 # Verify an applied contract payment using the captured fixture by default.
 showcase-contract mode="fixture" out="showcase-contract-result":
     ./examples/showcase/contract-verification/run.sh --mode {{ quote(mode) }} --out {{ quote(out) }}
+
+# Reconcile the real captured demo asset movements against synthetic records.
+showcase-treasury mode="fixture" out="showcase-treasury-result":
+    ./examples/showcase/treasury-reconciliation/run.sh --mode {{ quote(mode) }} --out {{ quote(out) }}

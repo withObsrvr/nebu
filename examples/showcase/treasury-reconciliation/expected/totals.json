@@ -1,0 +1,6 @@
+[
+	{"status":"amount_mismatch","count":1,"expected_atomic":"100000000","observed_atomic":"90000000","delta_atomic":"-10000000"},
+	{"status":"matched","count":2,"expected_atomic":"1750000000","observed_atomic":"1750000000","delta_atomic":"0"},
+	{"status":"missing","count":1,"expected_atomic":"240000000","observed_atomic":"0","delta_atomic":"-240000000"},
+	{"status":"unexpected","count":1,"expected_atomic":"0","observed_atomic":"70000000","delta_atomic":"70000000"}
+]
