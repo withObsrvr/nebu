@@ -57,3 +57,44 @@ func TestEventMissingFieldsAndRejection(t *testing.T) {
 		})
 	}
 }
+
+func TestTracedTestnetEvents(t *testing.T) {
+	var response struct {
+		Result struct {
+			Events []json.RawMessage `json:"events"`
+			Cursor string            `json:"cursor"`
+		} `json:"result"`
+	}
+	if err := json.Unmarshal(fixture(t, "event-rpc-response.json"), &response); err != nil {
+		t.Fatal(err)
+	}
+	if len(response.Result.Events) != 8 || response.Result.Cursor == "" {
+		t.Fatal("expected the bounded RPC page and its continuation cursor")
+	}
+	var output bytes.Buffer
+	input := fixture(t, "event-cli.stdout")
+	opts := EventOptions{"testnet", "testnet-anchor-6458381-68894fefbc187c24301cb6ba0a8dc0f26172775c05873f879ff2b1d11dff5231", DefaultEventBytes}
+	if err := AdaptEvents(t.Context(), bytes.NewReader(input), &output, opts); err != nil {
+		t.Fatal(err)
+	}
+	decoder := json.NewDecoder(&output)
+	for _, expected := range response.Result.Events {
+		var event EventRecord
+		if err := decoder.Decode(&event); err != nil {
+			t.Fatal(err)
+		}
+		// The CLI and RPC preserve the same field order in this capture.
+		// Compact both records to compare exact values without JSON spacing.
+		var normalized bytes.Buffer
+		if err := json.Compact(&normalized, expected); err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(normalized.Bytes(), event.Event) || event.Coverage != "unknown" ||
+			event.ValueEncoding != "base64_scval_xdr" || bytes.Contains(event.Event, []byte(`"inSuccessfulContractCall"`)) {
+			t.Fatalf("unexpected source evidence: %s", event.Event)
+		}
+	}
+	if decoder.More() {
+		t.Fatal("emitted additional event records")
+	}
+}

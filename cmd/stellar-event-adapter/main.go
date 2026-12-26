@@ -8,10 +8,18 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/withObsrvr/nebu/internal/capabilityindex"
 	"github.com/withObsrvr/nebu/internal/stellarinterop"
 )
 
 func main() {
+	if handled, err := capabilityindex.DescribeAdapter(os.Args[1:], "nebu.stellar-event-adapter", os.Stdout); handled {
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	signal.Ignore(syscall.SIGPIPE)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

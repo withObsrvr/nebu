@@ -26,3 +26,6 @@ and dotenv parent resolution disabled.
   `testnet-rpc-request.json` is the actual JSON-RPC request body. See the
   [verification report](../../../docs/NEBU_AN_G2_VERIFICATION.md) for
   the separate direct RPC comparison and Testnet epoch anchor.
+- `event-cli.stdout` and `event-rpc-response.json` are the live Testnet
+  contract event capture. The saved `event-cli-request.json` and
+  `event-rpc-request.json` show the enforced two-ledger, eight-event bound.
