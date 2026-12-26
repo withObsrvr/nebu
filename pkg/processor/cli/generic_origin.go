@@ -179,50 +179,28 @@ Examples:
 			// Create processor
 			origin := createProcessor(networkPass)
 
-			// Start event output goroutine
-			eventCount := 0
-			done := make(chan error, 1)
-			go func() {
-				encoder := json.NewEncoder(os.Stdout)
-				schemaID := config.SchemaID
-				if schemaID == "" {
-					schemaID = version.GetSchemaVersion(config.Name)
+			encoder := json.NewEncoder(os.Stdout)
+			schemaID := config.SchemaID
+			if schemaID == "" {
+				schemaID = version.GetSchemaVersion(config.Name)
+			}
+			done := drainOriginOutput(origin.Out(), cancel, func(ev *T) error {
+				wrapped := map[string]interface{}{
+					"_schema": schemaID, "_nebu_version": version.Version, "network": resolver.label(),
 				}
-				for ev := range origin.Out() {
-					eventCount++
-					// Add schema version wrapper
-					wrapped := map[string]interface{}{
-						"_schema":       schemaID,
-						"_nebu_version": version.Version,
-						"network":       resolver.label(),
-					}
-
-					// Marshal the event to extract fields
-					eventBytes, err := json.Marshal(ev)
-					if err != nil {
-						done <- err
-						return
-					}
-
-					// Unmarshal into wrapped map to merge fields
-					var eventMap map[string]interface{}
-					if err := json.Unmarshal(eventBytes, &eventMap); err != nil {
-						done <- err
-						return
-					}
-
-					// Merge event fields into wrapped map
-					for k, v := range eventMap {
-						wrapped[k] = v
-					}
-
-					if err := encoder.Encode(wrapped); err != nil {
-						done <- err
-						return
-					}
+				eventBytes, err := json.Marshal(ev)
+				if err != nil {
+					return err
 				}
-				done <- nil
-			}()
+				var eventMap map[string]interface{}
+				if err := json.Unmarshal(eventBytes, &eventMap); err != nil {
+					return err
+				}
+				for k, v := range eventMap {
+					wrapped[k] = v
+				}
+				return encoder.Encode(wrapped)
+			})
 
 			// Run based on input mode
 			var err error
@@ -230,7 +208,9 @@ Examples:
 				if !quietMode {
 					fmt.Fprintln(os.Stderr, "Reading ledgers from stdin...")
 				}
-				err = processLedgerStream(ctx, origin, os.Stdin, status, 0, resolver, policy)
+				input, closeInput := originInput(ctx)
+				defer closeInput()
+				err = processLedgerStream(ctx, origin, input, status, 0, resolver, policy)
 			} else if inputFile != "" {
 				if !quietMode {
 					fmt.Fprintf(os.Stderr, "Reading ledgers from %s...\n", inputFile)
@@ -249,26 +229,17 @@ Examples:
 				err = processFromRPCGeneric(ctx, origin, rpcURL, startLedger, endLedger, authHeader, withStructuredStatusHook(config.Hooks, status, endLedger), resolver, policy)
 			}
 
+			origin.Close()
+			output := <-done
+			if output.err != nil {
+				return output.err
+			}
 			if err != nil && err != context.Canceled {
 				return err
 			}
 
-			// Close the origin before waiting, which the deferred Close this
-			// replaces could never do: the writer goroutine below ranges over
-			// Out() and only finishes when Out() is closed, so waiting on it
-			// first meant waiting for a close that could not happen until RunE
-			// returned. Every processor on this helper processed its ledgers,
-			// wrote every event, and then hung. The proto and token-transfer
-			// helpers always closed here; this one was the odd one out.
-			origin.Close()
-
-			// Wait for events
-			if err := <-done; err != nil {
-				return err
-			}
-
 			if !quietMode {
-				fmt.Fprintf(os.Stderr, "Processed %d events\n", eventCount)
+				fmt.Fprintf(os.Stderr, "Processed %d events\n", output.count)
 			}
 			return err
 		},
@@ -282,6 +253,7 @@ Examples:
 	registerPolicyFlag(rootCmd, &policyFlag)
 	registerLastFlag(rootCmd, &lastFlag)
 	status = attachProgramStatus(rootCmd, config.Name, &quietMode)
+	status.inputFileArg = true
 
 	rootCmd.Flags().Bool(describeFlagName, false, "Emit machine-readable describe envelope to stdout and exit")
 

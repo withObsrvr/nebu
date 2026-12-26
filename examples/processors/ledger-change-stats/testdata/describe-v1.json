@@ -1,0 +1,112 @@
+{
+  "name": "ledger-change-stats",
+  "type": "origin",
+  "version": "0.1.0",
+  "description": "Emit per-ledger created/updated/deleted change counts and change reasons",
+  "schema": {
+    "id": "nebu.ledger_change_stats.v1",
+    "output": {
+      "$defs": {
+        "nebu.ledger_change_stats.LedgerChangeStats": {
+          "properties": {
+            "feeRelatedChanges": {
+              "format": "uint32",
+              "type": "integer"
+            },
+            "ledgerEntriesCreated": {
+              "format": "uint32",
+              "type": "integer"
+            },
+            "ledgerEntriesDeleted": {
+              "format": "uint32",
+              "type": "integer"
+            },
+            "ledgerEntriesUpdated": {
+              "format": "uint32",
+              "type": "integer"
+            },
+            "ledgerSequence": {
+              "format": "uint32",
+              "type": "integer"
+            },
+            "operationRelatedChanges": {
+              "format": "uint32",
+              "type": "integer"
+            },
+            "txRelatedChanges": {
+              "format": "uint32",
+              "type": "integer"
+            }
+          },
+          "title": "LedgerChangeStats",
+          "type": "object"
+        }
+      },
+      "$ref": "#/$defs/nebu.ledger_change_stats.LedgerChangeStats",
+      "$schema": "https://json-schema.org/draft/2020-12/schema"
+    }
+  },
+  "flags": [
+    {
+      "name": "end-ledger",
+      "type": "uint32",
+      "required": false,
+      "description": "End ledger sequence (0 for unbounded)",
+      "default": "0"
+    },
+    {
+      "name": "last",
+      "type": "uint32",
+      "required": false,
+      "description": "Process the most recent N ledgers instead of an explicit range (or set NEBU_LAST)",
+      "default": "0"
+    },
+    {
+      "name": "network",
+      "type": "string",
+      "required": false,
+      "description": "Network passphrase",
+      "default": "Public Global Stellar Network ; September 2015"
+    },
+    {
+      "name": "on-ledger-error",
+      "type": "string",
+      "required": false,
+      "description": "What an unprocessable ledger means for the run: 'best-effort' (continue, report coverage) or 'strict' (stop) (or set NEBU_ON_LEDGER_ERROR)"
+    },
+    {
+      "name": "program-status",
+      "type": "string",
+      "required": false,
+      "description": "program status reporting: auto, always, or never (or set NEBU_PROGRAM_STATUS)",
+      "default": "auto"
+    },
+    {
+      "name": "quiet",
+      "type": "bool",
+      "required": false,
+      "description": "Suppress non-error output",
+      "default": "false"
+    },
+    {
+      "name": "rpc-url",
+      "type": "string",
+      "required": false,
+      "description": "Stellar RPC endpoint",
+      "default": "https://archive-rpc.lightsail.network"
+    },
+    {
+      "name": "start-ledger",
+      "type": "uint32",
+      "required": false,
+      "description": "Start ledger sequence",
+      "default": "0"
+    },
+    {
+      "name": "status-file",
+      "type": "string",
+      "required": false,
+      "description": "write nebu.status.v1 NDJSON updates to a dedicated file (or set NEBU_STATUS_FILE)"
+    }
+  ]
+}

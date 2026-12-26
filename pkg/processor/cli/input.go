@@ -12,6 +12,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/stellar/go-stellar-sdk/xdr"
+	xdrdecode "github.com/stellar/go-xdr/xdr3"
 	nebuErrors "github.com/withObsrvr/nebu/pkg/errors"
 	"github.com/withObsrvr/nebu/pkg/processor"
 	"github.com/withObsrvr/nebu/pkg/runtime"
@@ -97,6 +98,10 @@ func processLedgerStream(
 
 	reader := bufio.NewReader(input)
 	ledgerCount := uint64(0)
+	recordLimit := 0
+	if status != nil {
+		recordLimit = status.recordLimit
+	}
 
 	for {
 		select {
@@ -121,12 +126,12 @@ func processLedgerStream(
 				reportCoverage(reporter.Coverage(ledgerCount))
 				return nil
 			}
-			return nebuErrors.XDRDecodeFailed(int(ledgerCount)+1, err)
+			return nebuErrors.WithDiagnostic(nebuErrors.XDRDecodeFailed(int(ledgerCount)+1, err), nebuErrors.InvalidRecord)
 		}
 
 		var ledger xdr.LedgerCloseMeta
-		if _, err := xdr.Unmarshal(reader, &ledger); err != nil {
-			return nebuErrors.XDRDecodeFailed(int(ledgerCount)+1, err)
+		if err := decodeLedgerRecord(reader, &ledger, int(ledgerCount)+1, recordLimit); err != nil {
+			return err
 		}
 
 		// Attribute reports to this ledger before anything that can
@@ -150,6 +155,24 @@ func processLedgerStream(
 			return err
 		}
 	}
+}
+
+func decodeLedgerRecord(reader io.Reader, ledger *xdr.LedgerCloseMeta, number, limit int) error {
+	options := xdrdecode.DefaultDecodeOptions
+	options.MaxInputLen = limit
+	n, err := xdr.UnmarshalWithOptions(reader, ledger, options)
+	if err == nil {
+		return nil
+	}
+	code := nebuErrors.InvalidRecord
+	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+		code = nebuErrors.TruncatedStream
+		if limit > 0 && n == limit {
+			code = nebuErrors.ResourceLimit
+			err = errRecordLimit
+		}
+	}
+	return nebuErrors.WithDiagnostic(nebuErrors.XDRDecodeFailed(number, err), code)
 }
 
 // processLedgerFile decodes XDR ledgers from a file and feeds them to origin.

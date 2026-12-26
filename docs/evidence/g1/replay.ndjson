@@ -1,0 +1,2 @@
+{"_nebu_version":"g1-parity","_schema":"nebu.ledger_change_stats.v1","feeRelatedChanges":294,"ledgerEntriesCreated":42,"ledgerEntriesDeleted":205,"ledgerEntriesUpdated":2295,"ledgerSequence":60200001,"network":"pubnet","operationRelatedChanges":1722,"txRelatedChanges":417}
+{"_nebu_version":"g1-parity","_schema":"nebu.ledger_change_stats.v1","feeRelatedChanges":261,"ledgerEntriesCreated":223,"ledgerEntriesDeleted":164,"ledgerEntriesUpdated":1770,"ledgerSequence":60200002,"network":"pubnet","operationRelatedChanges":1431,"txRelatedChanges":365}

@@ -1,0 +1,38 @@
+{
+  "name": "ledger-change-filter",
+  "type": "transform",
+  "version": "0.1.0",
+  "description": "Retain ledger change summaries at or above a ledger sequence",
+  "schema": {
+    "id": "nebu.ledger_change_stats.v1"
+  },
+  "flags": [
+    {
+      "name": "min-ledger",
+      "type": "uint32",
+      "required": false,
+      "description": "Lowest ledger sequence to include",
+      "default": "0"
+    },
+    {
+      "name": "program-status",
+      "type": "string",
+      "required": false,
+      "description": "program status reporting: auto, always, or never (or set NEBU_PROGRAM_STATUS)",
+      "default": "auto"
+    },
+    {
+      "name": "quiet",
+      "type": "bool",
+      "required": false,
+      "description": "Suppress non-error output",
+      "default": "false"
+    },
+    {
+      "name": "status-file",
+      "type": "string",
+      "required": false,
+      "description": "write nebu.status.v1 NDJSON updates to a dedicated file (or set NEBU_STATUS_FILE)"
+    }
+  ]
+}

@@ -766,13 +766,13 @@ func writeRawLedgersWithCheckpoint(
 		// rather than silently renumbering everything after it.
 		n, err := output.Write(raw)
 		if err != nil {
-			return fail(fmt.Errorf("failed to write ledger %d: %w", sequence, err))
+			return fail(nebuErrors.WithDiagnostic(fmt.Errorf("failed to write ledger %d: %w", sequence, err), nebuErrors.OutputWriteFailed))
 		}
 		if n != len(raw) {
-			return fail(fmt.Errorf(
+			return fail(nebuErrors.WithDiagnostic(fmt.Errorf(
 				"failed to write ledger %d: wrote %d of %d bytes: %w",
 				sequence, n, len(raw), io.ErrShortWrite,
-			))
+			), nebuErrors.OutputWriteFailed))
 		}
 
 		ledgerCount++

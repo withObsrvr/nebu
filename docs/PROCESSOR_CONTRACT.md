@@ -44,6 +44,9 @@ it is deliberately small. The reference non-Go implementation is
 
 ## 2. Wire format
 
+Ledger origins may consume the existing [raw XDR ledger transport](LEDGER_TRANSPORT.md)
+from stdin or a file. Processor event streams use the JSON framing below.
+
 The pipe carries newline-delimited JSON (NDJSON):
 
 - One complete JSON object per line, terminated by `\n`, encoded UTF-8.
@@ -72,6 +75,9 @@ swallowed — report a warning on stderr (at minimum a count at exit) and
 continue with the next line.
 
 ## 3. Introspection: `--describe-json`
+
+The opt-in [capability manifest pilot](PROCESSOR_CAPABILITIES.md) documents the
+version selector for processors that publish a v2 manifest.
 
 Every processor MUST implement the `--describe-json` flag. Its invariants
 (normative, from [STABILITY.md](STABILITY.md)):

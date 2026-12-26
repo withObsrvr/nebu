@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nebu:processor-capability:2",
+  "title": "Nebu processor capability manifest v2",
+  "type": "object",
+  "required": ["manifest_version", "id", "name", "release", "kind", "description", "owner", "capabilities", "inputs", "outputs", "flags", "execution", "effects", "requirements", "limitations"],
+  "properties": {
+    "manifest_version": {"const": 2},
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$"},
+    "name": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+    "release": {"$ref": "#/$defs/nonempty"},
+    "kind": {"enum": ["origin", "transform", "sink"]},
+    "description": {"$ref": "#/$defs/nonempty"},
+    "owner": {"$ref": "#/$defs/nonempty"},
+    "capabilities": {"$ref": "#/$defs/nonemptyList"},
+    "inputs": {"type": "array", "items": {"$ref": "#/$defs/port"}},
+    "outputs": {"type": "array", "items": {"$ref": "#/$defs/port"}},
+    "flags": {"type": "array", "items": {"$ref": "#/$defs/flag"}},
+    "execution": {
+      "type": "object",
+      "required": ["modes", "determinism", "ordering", "state", "may_emit_zero", "max_record_bytes", "cancellation", "retry"],
+      "properties": {
+        "modes": {"$ref": "#/$defs/nonemptyList"},
+        "determinism": {"enum": ["deterministic", "conditional", "non_deterministic", "unknown"]},
+        "determinism_conditions": {"$ref": "#/$defs/nonemptyList"},
+        "ordering": {"$ref": "#/$defs/nonempty"},
+        "state": {"$ref": "#/$defs/nonempty"},
+        "may_emit_zero": {"type": "boolean"},
+        "max_record_bytes": {"type": ["integer", "null"], "minimum": 1},
+        "commit": {"$ref": "#/$defs/nonempty"},
+        "cancellation": {"$ref": "#/$defs/nonempty"},
+        "retry": {"$ref": "#/$defs/nonempty"}
+      },
+      "if": {"properties": {"determinism": {"const": "conditional"}}},
+      "then": {"required": ["determinism_conditions"]}
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "when"],
+        "properties": {
+          "kind": {"$ref": "#/$defs/nonempty"},
+          "when": {"$ref": "#/$defs/nonempty"},
+          "destination_flag": {"type": "string", "pattern": "^--[a-z][a-z0-9-]*$"}
+        }
+      }
+    },
+    "requirements": {
+      "type": "object",
+      "required": ["protocol", "sdk", "runtime", "identity"],
+      "properties": {
+        "protocol": {"$ref": "#/$defs/nonempty"},
+        "sdk": {"$ref": "#/$defs/nonempty"},
+        "runtime": {"$ref": "#/$defs/nonempty"},
+        "identity": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/nonempty"}}
+      }
+    },
+    "limitations": {"$ref": "#/$defs/nonemptyList"},
+    "conformance_refs": {"$ref": "#/$defs/nonemptyList"}
+  },
+  "$defs": {
+    "nonempty": {"type": "string", "minLength": 1},
+    "nonemptyList": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/nonempty"}},
+    "port": {
+      "type": "object",
+      "required": ["port", "schema", "transport", "framing", "cardinality", "schema_digest"],
+      "properties": {
+        "port": {"$ref": "#/$defs/nonempty"},
+        "schema": {"$ref": "#/$defs/nonempty"},
+        "transport": {"$ref": "#/$defs/nonempty"},
+        "framing": {"$ref": "#/$defs/nonempty"},
+        "cardinality": {"enum": ["one", "many", "stream"]},
+        "schema_digest": {"type": ["string", "null"], "pattern": "^sha256:[a-f0-9]{64}$"},
+        "schema_definition": {"type": "object"},
+        "schema_mapping": {"enum": ["same_as_input"]},
+        "requires": {"$ref": "#/$defs/nonemptyList"},
+        "field_semantics": {"type": "object", "additionalProperties": {"$ref": "#/$defs/nonempty"}}
+      },
+      "if": {"required": ["schema_definition"]},
+      "then": {"properties": {"schema_digest": {"type": "string"}}}
+    },
+    "flag": {
+      "type": "object",
+      "required": ["name", "value_type", "required", "description"],
+      "properties": {
+        "name": {"type": "string", "pattern": "^--[a-z][a-z0-9-]*$"},
+        "value_type": {"$ref": "#/$defs/nonempty"},
+        "required": {"type": "boolean"},
+        "description": {"$ref": "#/$defs/nonempty"},
+        "required_when": {"$ref": "#/$defs/nonempty"},
+        "default": {"type": "string"},
+        "environment": {"$ref": "#/$defs/nonempty"},
+        "enum": {"$ref": "#/$defs/nonemptyList"},
+        "conflicts": {"$ref": "#/$defs/nonemptyList"}
+      }
+    }
+  }
+}

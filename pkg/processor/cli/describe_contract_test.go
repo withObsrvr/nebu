@@ -46,7 +46,12 @@ func TestEveryCLIHelperRegistersDescribeJSON(t *testing.T) {
 				}
 				// The public entry points: RunOriginCLI, RunProtoOriginCLI,
 				// RunGenericOriginCLI, RunTransformCLI, RunSinkCLI.
-				if strings.HasPrefix(fn.Name.Name, "Run") && strings.HasSuffix(fn.Name.Name, "CLI") {
+				name := fn.Name.Name
+				switch name {
+				case "RunProtoOriginCLI", "RunTransformCLI", "RunSinkCLI":
+					continue // The corresponding private helper builds the command.
+				}
+				if strings.HasPrefix(strings.ToLower(name), "run") && strings.HasSuffix(name, "CLI") {
 					helpers[fn.Name.Name] = fn
 				}
 			}

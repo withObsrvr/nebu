@@ -6,12 +6,13 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"unicode"
 
 	"github.com/spf13/cobra"
+	nebuErrors "github.com/withObsrvr/nebu/pkg/errors"
 	"github.com/withObsrvr/nebu/pkg/programstatus"
 	statusstream "github.com/withObsrvr/nebu/pkg/status"
 	"golang.org/x/term"
@@ -20,17 +21,21 @@ import (
 const programStatusFlagName = "program-status"
 
 type commandStatus struct {
-	app        string
-	mode       string
-	quiet      *bool
-	writer     io.Writer
-	isTerminal func() bool
-	canceled   atomic.Bool
-	statusPath string
-	statusFile *os.File
-	structured *statusstream.Writer
-	statusMu   sync.Mutex
-	statusErr  error
+	app             string
+	mode            string
+	quiet           *bool
+	writer          io.Writer
+	isTerminal      func() bool
+	canceled        bool
+	terminal        bool
+	statusPath      string
+	statusFile      *os.File
+	structured      *statusstream.Writer
+	statusMu        sync.Mutex
+	statusErr       error
+	recordLimit     int
+	inputFileArg    bool
+	destinationFlag string
 }
 
 func attachProgramStatus(cmd *cobra.Command, app string, quiet *bool) *commandStatus {
@@ -48,30 +53,14 @@ func attachProgramStatus(cmd *cobra.Command, app string, quiet *bool) *commandSt
 		if err := validateProgramStatusMode(status.mode); err != nil {
 			return err
 		}
-		if err := status.openStructured(); err != nil {
+		if err := status.openStructured(cmd, args); err != nil {
 			return err
 		}
 		status.writeOSC(programstatus.Working, "Running "+app)
 		if err := status.writeStructured(statusstream.Record{State: programstatus.Working, Message: "Running " + app}); err != nil {
 			return errors.Join(err, status.closeStructured())
 		}
-		err := run(cmd, args)
-		switch {
-		case status.canceled.Load():
-			// cancel reports idle immediately, before forced-exit timers can fire.
-			err = errors.Join(err, context.Canceled)
-		case err == nil:
-			status.writeOSC(programstatus.Done, app+" finished")
-			err = errors.Join(err, status.writeStructured(statusstream.Record{State: programstatus.Done, Message: app + " finished"}))
-		case errors.Is(err, context.Canceled):
-			status.writeOSC(programstatus.Idle, app+" canceled")
-			err = errors.Join(err, status.writeStructured(statusstream.Record{State: programstatus.Idle, Message: app + " canceled"}))
-		default:
-			status.writeOSC(programstatus.Error, statusText(err.Error()))
-			err = errors.Join(err, status.writeStructured(statusstream.Record{State: programstatus.Error, Message: statusText(err.Error())}))
-		}
-		err = errors.Join(err, status.takeStatusError(), status.closeStructured())
-		return err
+		return status.finish(run(cmd, args))
 	}
 	return status
 }
@@ -81,10 +70,40 @@ func terminalFile(file *os.File) bool {
 }
 
 func (s *commandStatus) cancel() {
-	if s.canceled.CompareAndSwap(false, true) {
-		s.writeOSC(programstatus.Idle, s.app+" canceled")
-		s.recordStatusError(s.writeStructured(statusstream.Record{State: programstatus.Idle, Message: s.app + " canceled"}))
+	s.statusMu.Lock()
+	defer s.statusMu.Unlock()
+	if s.terminal {
+		return
 	}
+	s.canceled = true
+	s.terminal = true
+	s.writeOSC(programstatus.Idle, s.app+" canceled")
+	s.statusErr = s.structured.WriteFailure(context.Canceled)
+}
+
+func (s *commandStatus) finish(err error) error {
+	s.statusMu.Lock()
+	defer s.statusMu.Unlock()
+	switch {
+	case s.canceled:
+		// The signal handler can write the terminal record before forced exit.
+		err = errors.Join(err, context.Canceled)
+	case err == nil:
+		s.writeOSC(programstatus.Done, s.app+" finished")
+		s.statusErr = s.structured.Write(statusstream.Record{State: programstatus.Done, Message: s.app + " finished"})
+	default:
+		if errors.Is(err, context.Canceled) {
+			s.writeOSC(programstatus.Idle, s.app+" canceled")
+		} else {
+			s.writeOSC(programstatus.Error, statusText(err.Error()))
+		}
+		s.statusErr = s.structured.WriteFailure(err)
+	}
+	s.terminal = true
+	if s.statusErr != nil {
+		err = errors.Join(err, fmt.Errorf("write final structured status: %w", s.statusErr))
+	}
+	return errors.Join(err, s.closeStructuredLocked())
 }
 
 func programStatusDefault() string {
@@ -123,20 +142,39 @@ func (s *commandStatus) writeOSC(state programstatus.State, message string) {
 	}
 }
 
-func (s *commandStatus) openStructured() error {
+func (s *commandStatus) openStructured(cmd *cobra.Command, args []string) error {
 	if s.statusPath == "" {
 		return nil
 	}
-	if statusInfo, err := os.Stat(s.statusPath); err == nil {
-		stdoutInfo, stdoutErr := os.Stdout.Stat()
-		if stdoutErr != nil {
-			return fmt.Errorf("inspect stdout: %w", stdoutErr)
-		}
-		if os.SameFile(statusInfo, stdoutInfo) {
-			return fmt.Errorf("--status-file must not refer to redirected stdout")
-		}
-	} else if !os.IsNotExist(err) {
+	statusInfo, err := os.Stat(s.statusPath)
+	if err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("inspect status file %q: %w", s.statusPath, err)
+	}
+	if statusInfo != nil {
+		for _, stream := range []struct {
+			name string
+			file *os.File
+		}{{"stdin", os.Stdin}, {"stdout", os.Stdout}} {
+			streamInfo, err := stream.file.Stat()
+			if err != nil {
+				return fmt.Errorf("inspect %s: %w", stream.name, err)
+			}
+			if os.SameFile(statusInfo, streamInfo) {
+				return fmt.Errorf("--status-file must not refer to redirected %s", stream.name)
+			}
+		}
+	}
+	if s.inputFileArg && len(args) == 1 && args[0] != "-" {
+		if err := s.checkStatusPath(statusInfo, args[0], "input file"); err != nil {
+			return err
+		}
+	}
+	if s.destinationFlag != "" {
+		if flag := cmd.Flags().Lookup(s.destinationFlag); flag != nil && flag.Value.String() != "" {
+			if err := s.checkStatusPath(statusInfo, flag.Value.String(), "--"+s.destinationFlag); err != nil {
+				return err
+			}
+		}
 	}
 	file, err := os.OpenFile(s.statusPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
 	if err != nil {
@@ -147,7 +185,32 @@ func (s *commandStatus) openStructured() error {
 	return nil
 }
 
+func (s *commandStatus) checkStatusPath(statusInfo os.FileInfo, other, label string) error {
+	statusPath, err := filepath.Abs(s.statusPath)
+	if err != nil {
+		return err
+	}
+	otherPath, err := filepath.Abs(other)
+	if err != nil {
+		return err
+	}
+	otherInfo, err := os.Stat(other)
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if statusPath == otherPath || (statusInfo != nil && otherInfo != nil && os.SameFile(statusInfo, otherInfo)) {
+		return nebuErrors.Usage(fmt.Errorf("--status-file and %s must refer to different files", label))
+	}
+	return nil
+}
+
 func (s *commandStatus) closeStructured() error {
+	s.statusMu.Lock()
+	defer s.statusMu.Unlock()
+	return s.closeStructuredLocked()
+}
+
+func (s *commandStatus) closeStructuredLocked() error {
 	if s.statusFile == nil {
 		return nil
 	}
@@ -161,7 +224,12 @@ func (s *commandStatus) closeStructured() error {
 }
 
 func (s *commandStatus) writeStructured(record statusstream.Record) error {
-	if s == nil || s.structured == nil {
+	if s == nil {
+		return nil
+	}
+	s.statusMu.Lock()
+	defer s.statusMu.Unlock()
+	if s.terminal {
 		return nil
 	}
 	if err := s.structured.Write(record); err != nil {
@@ -188,23 +256,6 @@ func (s *commandStatus) eventProgress(count uint64) error {
 	return s.writeStructured(statusstream.Record{
 		State: programstatus.Working, EventsProcessed: &count, Message: "Processing events",
 	})
-}
-
-func (s *commandStatus) recordStatusError(err error) {
-	if err == nil {
-		return
-	}
-	s.statusMu.Lock()
-	s.statusErr = errors.Join(s.statusErr, err)
-	s.statusMu.Unlock()
-}
-
-func (s *commandStatus) takeStatusError() error {
-	s.statusMu.Lock()
-	defer s.statusMu.Unlock()
-	err := s.statusErr
-	s.statusErr = nil
-	return err
 }
 
 func statusText(value string) string {

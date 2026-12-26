@@ -35,6 +35,24 @@ func RunProtoOriginCLI[T proto.Message](
 	config OriginConfig,
 	createProcessor func(networkPass string) ProtoOriginProcessor[T],
 ) {
+	runProtoOriginCLI(config, createProcessor, nil)
+}
+
+// RunProtoOriginWithCapabilities opts an origin into version 2 descriptions.
+// Bare --describe-json keeps the version 1 contract.
+func RunProtoOriginWithCapabilities[T proto.Message](
+	config OriginConfig,
+	createProcessor func(networkPass string) ProtoOriginProcessor[T],
+	capabilities OriginCapabilities,
+) {
+	runProtoOriginCLI(config, createProcessor, &capabilities)
+}
+
+func runProtoOriginCLI[T proto.Message](
+	config OriginConfig,
+	createProcessor func(networkPass string) ProtoOriginProcessor[T],
+	capabilities *OriginCapabilities,
+) {
 	var status *commandStatus
 	var (
 		rpcURL      string
@@ -117,6 +135,14 @@ func RunProtoOriginCLI[T proto.Message](
 				}
 			}
 
+			// Validate input limits before resolving a range over RPC.
+			if err := validateRecordLimit(status.recordLimit); err != nil {
+				return err
+			}
+			if status.recordLimit > 0 && !useStdin && inputFile == "" {
+				return nebuErrors.Usage(fmt.Errorf("--max-record-bytes applies to XDR stdin and files"))
+			}
+
 			// Validate flags
 			if useStdin || inputFile != "" {
 				if last != 0 {
@@ -180,50 +206,24 @@ func RunProtoOriginCLI[T proto.Message](
 				Indent:          "",    // Compact JSON
 			}
 
-			// Start event output goroutine
-			eventCount := 0
-			done := make(chan error, 1)
-			go func() {
-				schemaID := config.SchemaID
-				if schemaID == "" {
-					schemaID = version.GetSchemaVersion(config.Name)
+			schemaID := config.SchemaID
+			if schemaID == "" {
+				schemaID = version.GetSchemaVersion(config.Name)
+			}
+			done := drainOriginOutput(origin.Out(), cancel, func(ev T) error {
+				payload, err := marshaler.Marshal(ev)
+				if err != nil {
+					return err
 				}
-				for ev := range origin.Out() {
-					eventCount++
-
-					// Marshal protobuf to JSON
-					jsonBytes, err := marshaler.Marshal(ev)
-					if err != nil {
-						done <- err
-						return
-					}
-
-					// Prepend the nebu envelope keys to the marshalled
-					// payload rather than round-tripping through a map, so
-					// the payload's own field order is preserved exactly as
-					// protojson emitted it.
-					//
-					// %q, not %s: these values are interpolated straight into
-					// a JSON document, so they must be JSON-escaped. A schema
-					// ID or network label containing a quote would otherwise
-					// produce an unparseable line.
-					prefix := fmt.Sprintf(`{"_schema":%q,"_nebu_version":%q,"network":%q`,
-						schemaID, version.Version, resolver.label())
-
-					if len(jsonBytes) > 2 { // payload has fields; splice them in
-						// jsonBytes[1:] drops protojson's opening brace and
-						// keeps its closing one.
-						fmt.Print(prefix + "," + string(jsonBytes[1:]))
-					} else {
-						// Empty payload ("{}"). Closing the envelope directly
-						// avoids the trailing comma that a naive splice
-						// produced here, which made the line invalid JSON.
-						fmt.Print(prefix + "}")
-					}
-					fmt.Println()
+				// Keep protojson payload order and the legacy wire envelope.
+				prefix := fmt.Sprintf(`{"_schema":%q,"_nebu_version":%q,"network":%q`, schemaID, version.Version, resolver.label())
+				if len(payload) > 2 {
+					_, err = fmt.Fprintln(os.Stdout, prefix+","+string(payload[1:]))
+				} else {
+					_, err = fmt.Fprintln(os.Stdout, prefix+"}")
 				}
-				done <- nil
-			}()
+				return err
+			})
 
 			// Run based on input mode
 			var err error
@@ -231,7 +231,9 @@ func RunProtoOriginCLI[T proto.Message](
 				if !quietMode {
 					fmt.Fprintln(os.Stderr, "Reading ledgers from stdin...")
 				}
-				err = processLedgerStream(ctx, origin, os.Stdin, status, 0, resolver, policy)
+				input, closeInput := originInput(ctx)
+				defer closeInput()
+				err = processLedgerStream(ctx, origin, input, status, 0, resolver, policy)
 			} else if inputFile != "" {
 				if !quietMode {
 					fmt.Fprintf(os.Stderr, "Reading ledgers from %s...\n", inputFile)
@@ -254,15 +256,12 @@ func RunProtoOriginCLI[T proto.Message](
 				err = processFromRPCProto[T](ctx, origin, rpcURL, startLedger, endLedger, authHeader, hooks, resolver, policy)
 			}
 
-			if err != nil && err != context.Canceled {
-				return err
-			}
-
-			// Close origin to signal completion to the output goroutine
 			origin.Close()
-
-			// Wait for events to finish outputting
-			if err := <-done; err != nil {
+			output := <-done
+			if output.err != nil {
+				return output.err
+			}
+			if err != nil && err != context.Canceled {
 				return err
 			}
 
@@ -279,7 +278,7 @@ func RunProtoOriginCLI[T proto.Message](
 			}
 
 			if !quietMode {
-				fmt.Fprintf(os.Stderr, "Processed %d events\n", eventCount)
+				fmt.Fprintf(os.Stderr, "Processed %d events\n", output.count)
 			}
 			return err
 		},
@@ -293,12 +292,27 @@ func RunProtoOriginCLI[T proto.Message](
 	registerPolicyFlag(rootCmd, &policyFlag)
 	registerLastFlag(rootCmd, &lastFlag)
 	status = attachProgramStatus(rootCmd, config.Name, &quietMode)
+	status.inputFileArg = true
 	rootCmd.Flags().Bool(describeFlagName, false, "Emit machine-readable describe envelope to stdout and exit")
 
 	// Short-circuit into the describe-json protocol before cobra
 	// validates required flags. --describe-json must work even when
 	// mandatory processor flags are missing.
-	emitDescribeIfRequested(buildOriginEnvelope(rootCmd, config, descriptorOf[T]()))
+	description := buildOriginEnvelope(rootCmd, config, descriptorOf[T]())
+	if capabilities != nil {
+		addRecordLimit(rootCmd, &status.recordLimit, 0, "Maximum bytes per XDR ledger on stdin or in a file (0 uses the legacy decoder)")
+		described, err := describeCapabilities(rootCmd, os.Stdout, os.Args[1:], isDescribeJSONRequested(), func(flags []processor.DescribeFlag) (capabilityManifest, error) {
+			return buildOriginCapabilities(description, flags, *capabilities)
+		})
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(nebuErrors.ExitCode(err))
+		}
+		if described {
+			os.Exit(0)
+		}
+	}
+	emitDescribeIfRequested(description)
 
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)

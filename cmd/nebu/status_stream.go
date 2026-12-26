@@ -145,7 +145,7 @@ func cancelStatusStream() {
 	// Write before marking, both inside one critical section: the mark is
 	// what suppresses later writes, so setting it first would suppress
 	// this one.
-	err := writeStructuredStatusLocked(programstatus.Idle, "Command canceled")
+	err := statusWriter.WriteFailure(context.Canceled)
 	statusTerminal = true
 	statusMu.Unlock()
 
@@ -163,16 +163,13 @@ func finishStatusStream(commandErr error) error {
 	// Writing another would put a second terminal state on a stream whose
 	// contract says there is one.
 	if statusWriter != nil && !statusTerminal {
-		state := programstatus.Done
-		message := "Command finished"
-		if errors.Is(commandErr, context.Canceled) {
-			state = programstatus.Idle
-			message = "Command canceled"
-		} else if commandErr != nil {
-			state = programstatus.Error
-			message = commandErr.Error()
+		var err error
+		if commandErr == nil {
+			err = writeStructuredStatusLocked(programstatus.Done, "Command finished")
+		} else {
+			err = statusWriter.WriteFailure(commandErr)
 		}
-		if err := writeStructuredStatusLocked(state, message); err != nil {
+		if err != nil {
 			commandErr = errors.Join(commandErr, fmt.Errorf("write final status: %w", err))
 		}
 		statusTerminal = true

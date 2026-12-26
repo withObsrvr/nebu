@@ -10,6 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 	nebuErrors "github.com/withObsrvr/nebu/pkg/errors"
+	"github.com/withObsrvr/nebu/pkg/processor"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -49,7 +50,20 @@ type TransformFunc func(event map[string]interface{}) map[string]interface{}
 // RunTransformCLI creates and executes a CLI for a transform processor.
 // Transform processors read JSON events from stdin and write transformed JSON to stdout.
 func RunTransformCLI(config TransformConfig, transformFunc TransformFunc, flags func(*cobra.Command)) {
+	runTransformCLI(config, func(event map[string]interface{}) (map[string]interface{}, error) {
+		return transformFunc(event), nil
+	}, flags, nil)
+}
+
+// RunTransformWithCapabilities runs a typed pass-through transform. Invalid
+// records and callback errors terminate the opt-in processor.
+func RunTransformWithCapabilities(config TransformConfig, transform func(map[string]interface{}) (map[string]interface{}, error), flags func(*cobra.Command), capabilities NDJSONCapabilities) {
+	runTransformCLI(config, transform, flags, &capabilities)
+}
+
+func runTransformCLI(config TransformConfig, transform func(map[string]interface{}) (map[string]interface{}, error), flags func(*cobra.Command), capabilities *NDJSONCapabilities) {
 	var quietMode bool
+	var recordLimit int
 	var status *commandStatus
 
 	// Build help text
@@ -61,7 +75,10 @@ func RunTransformCLI(config TransformConfig, transformFunc TransformFunc, flags 
 		Version: config.Version,
 		Long:    longHelp,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runTransform(transformFunc, quietMode, status)
+			if err := validateRecordLimit(recordLimit); err != nil {
+				return err
+			}
+			return runTransform(transform, quietMode, status, recordLimit, capabilities != nil)
 		},
 	}
 
@@ -77,7 +94,21 @@ func RunTransformCLI(config TransformConfig, transformFunc TransformFunc, flags 
 	// Short-circuit into the describe-json protocol before cobra
 	// validates required flags. --describe-json must work even when
 	// mandatory processor flags are missing.
-	emitDescribeIfRequested(buildTransformEnvelope(rootCmd, config))
+	description := buildTransformEnvelope(rootCmd, config)
+	if capabilities != nil {
+		addRecordLimit(rootCmd, &recordLimit, bufio.MaxScanTokenSize, "Maximum bytes per input JSON record (0 uses the legacy scanner limit)")
+		described, err := describeCapabilities(rootCmd, os.Stdout, os.Args[1:], isDescribeJSONRequested(), func(flags []processor.DescribeFlag) (capabilityManifest, error) {
+			return buildNDJSONCapabilities(description, flags, *capabilities, recordLimit)
+		})
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(nebuErrors.ExitCode(err))
+		}
+		if described {
+			os.Exit(0)
+		}
+	}
+	emitDescribeIfRequested(description)
 
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -85,7 +116,7 @@ func RunTransformCLI(config TransformConfig, transformFunc TransformFunc, flags 
 	}
 }
 
-func runTransform(transformFunc TransformFunc, quietMode bool, status *commandStatus) error {
+func runTransform(transform func(map[string]interface{}) (map[string]interface{}, error), quietMode bool, status *commandStatus, limit int, strict bool) error {
 	// Handle Ctrl+C
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
@@ -102,7 +133,7 @@ func runTransform(transformFunc TransformFunc, quietMode bool, status *commandSt
 		fmt.Fprintln(os.Stderr, "Reading events from stdin...")
 	}
 
-	scanner := bufio.NewScanner(os.Stdin)
+	scanner := ndjsonScanner(os.Stdin, bufio.MaxScanTokenSize, limit)
 	encoder := json.NewEncoder(os.Stdout)
 
 	eventCount := 0
@@ -116,7 +147,10 @@ func runTransform(transformFunc TransformFunc, quietMode bool, status *commandSt
 
 		// Parse input event
 		var event map[string]interface{}
-		if err := json.Unmarshal([]byte(line), &event); err != nil {
+		if err := decodeNDJSON(line, &event, strict); err != nil {
+			if strict {
+				return nebuErrors.WithDiagnostic(err, nebuErrors.InvalidRecord)
+			}
 			if !quietMode {
 				fmt.Fprintf(os.Stderr, "Warning: failed to parse JSON: %v\n", err)
 			}
@@ -126,7 +160,10 @@ func runTransform(transformFunc TransformFunc, quietMode bool, status *commandSt
 		eventCount++
 
 		// Transform the event
-		transformed := transformFunc(event)
+		transformed, err := transform(event)
+		if err != nil {
+			return err
+		}
 		if transformed == nil {
 			// Event filtered out
 			if err := status.eventProgress(uint64(eventCount)); err != nil {
@@ -137,7 +174,7 @@ func runTransform(transformFunc TransformFunc, quietMode bool, status *commandSt
 
 		// Write transformed event
 		if err := encoder.Encode(transformed); err != nil {
-			return fmt.Errorf("failed to encode output: %w", err)
+			return nebuErrors.WithDiagnostic(fmt.Errorf("failed to encode output: %w", err), nebuErrors.OutputWriteFailed)
 		}
 
 		outputCount++
@@ -151,7 +188,7 @@ func runTransform(transformFunc TransformFunc, quietMode bool, status *commandSt
 	}
 
 	if err := scanner.Err(); err != nil {
-		return fmt.Errorf("error reading stdin: %w", err)
+		return ndjsonReadError(err)
 	}
 
 	if !quietMode {

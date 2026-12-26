@@ -8,6 +8,17 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Terminal failures and cancellations in `nebu.status.v1` can include a
+  machine-readable `diagnostic_code`. Structured status uses fixed failure
+  messages and leaves detailed diagnostics on stderr.
+- The ledger change origin, filter and file sink are reference processors for
+  opt-in `--describe-json --manifest-version 2`, including typed ports, schema
+  digests and configured effects. Bare descriptors keep the v1 contract.
+- The reference processors expose opt-in record budgets and document
+  `stellar.lcm.concatenated-xdr.v1`, the existing raw wire format.
+- Origin output failures stop processing and propagate a nonzero result.
+  The shared status wrapper rejects paths that alias known data files.
+
 - Protobuf origin processors can opt into Flowctl bounded delivery. They use the assigned ledger range, require strict processing, and publish a source receipt after verifying full coverage and finishing stdout writes.
 
 - **`just changelog-check` fails a pull request that moves a published interface without a changelog entry.** `CONTRIBUTING.md` has always asked for one and `docs/engineering-profile.md` recorded the gap as VER-3. The push came from measurement: nine isolated agent runs were asked to change the default of a published `nebu fetch` flag, seven changed no changelog, and none named the 90-day deprecation window `CONTRIBUTING.md` promises. It runs as its own `pull_request` job, because only a pull request has a base ref to compare against — and it exits 2 rather than 0 when the base cannot be resolved, so it cannot pass by doing nothing.

@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
+	nebuErrors "github.com/withObsrvr/nebu/pkg/errors"
 	"github.com/withObsrvr/nebu/pkg/programstatus"
 )
 
@@ -192,6 +193,22 @@ func (w *Writer) Identity() Identity {
 
 // Write validates and writes one status record.
 func (w *Writer) Write(record Record) error {
+	return w.write(record, "")
+}
+
+// WriteFailure writes a terminal record with a stable machine code and a safe
+// message. Raw error text belongs on the human diagnostic channel.
+func (w *Writer) WriteFailure(err error) error {
+	code := nebuErrors.TerminalCode(err)
+	record := Record{State: programstatus.Error, Message: "Command failed"}
+	if code == nebuErrors.Cancelled {
+		record.State = programstatus.Idle
+		record.Message = "Command canceled"
+	}
+	return w.write(record, code)
+}
+
+func (w *Writer) write(record Record, code nebuErrors.DiagnosticCode) error {
 	if w == nil {
 		return nil
 	}
@@ -217,5 +234,8 @@ func (w *Writer) Write(record Record) error {
 
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	return w.encoder.Encode(record)
+	return w.encoder.Encode(struct {
+		Record
+		DiagnosticCode nebuErrors.DiagnosticCode `json:"diagnostic_code,omitempty"`
+	}{record, code})
 }

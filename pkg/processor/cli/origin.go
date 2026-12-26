@@ -224,21 +224,10 @@ func RunOriginCLI(config OriginConfig, createProcessor func(networkPass string) 
 			// Create processor
 			origin := createProcessor(networkPass)
 
-			// Start event output goroutine
-			eventCount := 0
-			done := make(chan error, 1)
-			go func() {
-				encoder := json.NewEncoder(os.Stdout)
-				for ev := range origin.Out() {
-					eventCount++
-					simplified := simplifyEvent(ev, resolver.label())
-					if err := encoder.Encode(simplified); err != nil {
-						done <- err
-						return
-					}
-				}
-				done <- nil
-			}()
+			encoder := json.NewEncoder(os.Stdout)
+			done := drainOriginOutput(origin.Out(), cancel, func(ev *token_transfer.TokenTransferEvent) error {
+				return encoder.Encode(simplifyEvent(ev, resolver.label()))
+			})
 
 			// Run based on input mode
 			var err error
@@ -246,7 +235,9 @@ func RunOriginCLI(config OriginConfig, createProcessor func(networkPass string) 
 				if !quietMode {
 					fmt.Fprintln(os.Stderr, "Reading ledgers from stdin...")
 				}
-				err = processLedgerStream(ctx, origin, os.Stdin, status, 0, resolver, policy)
+				input, closeInput := originInput(ctx)
+				defer closeInput()
+				err = processLedgerStream(ctx, origin, input, status, 0, resolver, policy)
 			} else if inputFile != "" {
 				if !quietMode {
 					fmt.Fprintf(os.Stderr, "Reading ledgers from %s...\n", inputFile)
@@ -265,20 +256,17 @@ func RunOriginCLI(config OriginConfig, createProcessor func(networkPass string) 
 				err = processFromRPC(ctx, origin, rpcURL, startLedger, endLedger, authHeader, withStructuredStatusHook(config.Hooks, status, endLedger), resolver, policy)
 			}
 
+			origin.Close()
+			output := <-done
+			if output.err != nil {
+				return output.err
+			}
 			if err != nil && err != context.Canceled {
 				return err
 			}
 
-			// Close origin to signal completion to the output goroutine
-			origin.Close()
-
-			// Wait for events to finish outputting
-			if err := <-done; err != nil {
-				return err
-			}
-
 			if !quietMode {
-				fmt.Fprintf(os.Stderr, "Processed %d events\n", eventCount)
+				fmt.Fprintf(os.Stderr, "Processed %d events\n", output.count)
 			}
 			return err
 		},
@@ -292,6 +280,7 @@ func RunOriginCLI(config OriginConfig, createProcessor func(networkPass string) 
 	registerPolicyFlag(rootCmd, &policyFlag)
 	registerLastFlag(rootCmd, &lastFlag)
 	status = attachProgramStatus(rootCmd, config.Name, &quietMode)
+	status.inputFileArg = true
 
 	rootCmd.Flags().Bool(describeFlagName, false, "Emit machine-readable describe envelope to stdout and exit")
 

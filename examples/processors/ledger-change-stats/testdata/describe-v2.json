@@ -1,0 +1,278 @@
+{
+  "manifest_version": 2,
+  "id": "nebu.ledger-change-stats",
+  "name": "ledger-change-stats",
+  "release": "0.1.0",
+  "kind": "origin",
+  "description": "Emit per-ledger created/updated/deleted change counts and change reasons",
+  "owner": "withObsrvr",
+  "capabilities": [
+    "stellar.ledger_change.count"
+  ],
+  "inputs": [
+    {
+      "port": "stdin",
+      "schema": "stellar.ledger_close_meta.v1",
+      "transport": "binary_xdr",
+      "framing": "stellar.lcm.concatenated-xdr.v1",
+      "cardinality": "stream",
+      "schema_digest": null,
+      "requires": [
+        "full_ledger_metadata",
+        "network_identity"
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "port": "stdout",
+      "schema": "nebu.ledger_change_stats.v1",
+      "transport": "ndjson",
+      "framing": "json.object-per-line.v1",
+      "cardinality": "stream",
+      "schema_digest": "sha256:7c225ea4687dd6072422cfc922866d8df89cd1c98ebffac8c73e906b5f75240b",
+      "schema_definition": {
+        "$defs": {
+          "nebu.ledger_change_stats.LedgerChangeStats": {
+            "properties": {
+              "feeRelatedChanges": {
+                "format": "uint32",
+                "type": "integer"
+              },
+              "ledgerEntriesCreated": {
+                "format": "uint32",
+                "type": "integer"
+              },
+              "ledgerEntriesDeleted": {
+                "format": "uint32",
+                "type": "integer"
+              },
+              "ledgerEntriesUpdated": {
+                "format": "uint32",
+                "type": "integer"
+              },
+              "ledgerSequence": {
+                "format": "uint32",
+                "type": "integer"
+              },
+              "operationRelatedChanges": {
+                "format": "uint32",
+                "type": "integer"
+              },
+              "txRelatedChanges": {
+                "format": "uint32",
+                "type": "integer"
+              }
+            },
+            "title": "LedgerChangeStats",
+            "type": "object"
+          }
+        },
+        "$ref": "#/$defs/nebu.ledger_change_stats.LedgerChangeStats",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "_nebu_version": {
+            "type": "string"
+          },
+          "_schema": {
+            "const": "nebu.ledger_change_stats.v1"
+          },
+          "feeRelatedChanges": {
+            "maximum": 4294967295,
+            "minimum": 0
+          },
+          "ledgerEntriesCreated": {
+            "maximum": 4294967295,
+            "minimum": 0
+          },
+          "ledgerEntriesDeleted": {
+            "maximum": 4294967295,
+            "minimum": 0
+          },
+          "ledgerEntriesUpdated": {
+            "maximum": 4294967295,
+            "minimum": 0
+          },
+          "ledgerSequence": {
+            "maximum": 4294967295,
+            "minimum": 0
+          },
+          "network": {
+            "type": "string"
+          },
+          "operationRelatedChanges": {
+            "maximum": 4294967295,
+            "minimum": 0
+          },
+          "txRelatedChanges": {
+            "maximum": 4294967295,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "_schema",
+          "_nebu_version",
+          "network",
+          "feeRelatedChanges",
+          "ledgerEntriesCreated",
+          "ledgerEntriesDeleted",
+          "ledgerEntriesUpdated",
+          "ledgerSequence",
+          "operationRelatedChanges",
+          "txRelatedChanges"
+        ],
+        "type": "object"
+      },
+      "field_semantics": {
+        "feeRelatedChanges": "Number of SDK changes attributed to fees",
+        "ledgerEntriesCreated": "Number of created entries",
+        "ledgerEntriesDeleted": "Number of deleted entries",
+        "ledgerEntriesUpdated": "Number of updated entries",
+        "ledgerSequence": "Stellar ledger sequence in the input",
+        "operationRelatedChanges": "Number of SDK changes attributed to operations",
+        "txRelatedChanges": "Number of SDK changes attributed to transactions"
+      }
+    }
+  ],
+  "flags": [
+    {
+      "name": "--end-ledger",
+      "value_type": "uint32",
+      "required": false,
+      "description": "End ledger sequence (0 for unbounded)",
+      "default": "0"
+    },
+    {
+      "name": "--last",
+      "value_type": "uint32",
+      "required": false,
+      "description": "Process the most recent N ledgers instead of an explicit range (or set NEBU_LAST)",
+      "conflicts": [
+        "--start-ledger"
+      ],
+      "environment": "NEBU_LAST"
+    },
+    {
+      "name": "--max-record-bytes",
+      "value_type": "int",
+      "required": false,
+      "description": "Maximum bytes per XDR ledger on stdin or in a file (0 uses the legacy decoder)",
+      "default": "0"
+    },
+    {
+      "name": "--network",
+      "value_type": "string",
+      "required": false,
+      "description": "Network passphrase"
+    },
+    {
+      "name": "--on-ledger-error",
+      "value_type": "string",
+      "required": false,
+      "description": "What an unprocessable ledger means for the run: 'best-effort' (continue, report coverage) or 'strict' (stop) (or set NEBU_ON_LEDGER_ERROR)",
+      "enum": [
+        "best-effort",
+        "strict"
+      ],
+      "environment": "NEBU_ON_LEDGER_ERROR"
+    },
+    {
+      "name": "--program-status",
+      "value_type": "string",
+      "required": false,
+      "description": "program status reporting: auto, always, or never (or set NEBU_PROGRAM_STATUS)",
+      "enum": [
+        "auto",
+        "always",
+        "never"
+      ],
+      "environment": "NEBU_PROGRAM_STATUS"
+    },
+    {
+      "name": "--quiet",
+      "value_type": "bool",
+      "required": false,
+      "description": "Suppress non-error output",
+      "default": "false"
+    },
+    {
+      "name": "--rpc-url",
+      "value_type": "string",
+      "required": false,
+      "description": "Stellar RPC endpoint"
+    },
+    {
+      "name": "--start-ledger",
+      "value_type": "uint32",
+      "required": false,
+      "description": "Start ledger sequence",
+      "required_when": "direct_rpc_without_last",
+      "conflicts": [
+        "--last"
+      ],
+      "default": "0"
+    },
+    {
+      "name": "--status-file",
+      "value_type": "string",
+      "required": false,
+      "description": "write nebu.status.v1 NDJSON updates to a dedicated file (or set NEBU_STATUS_FILE)",
+      "environment": "NEBU_STATUS_FILE"
+    }
+  ],
+  "execution": {
+    "modes": [
+      "bounded",
+      "follow",
+      "stdin",
+      "file"
+    ],
+    "determinism": "conditional",
+    "determinism_conditions": [
+      "same_ordered_input",
+      "same_config",
+      "same_processor_and_sdk_build"
+    ],
+    "ordering": "source_order",
+    "state": "stateless_per_ledger",
+    "may_emit_zero": true,
+    "max_record_bytes": null,
+    "cancellation": "sigint_or_sigterm",
+    "retry": "replay_requires_reproducible_input"
+  },
+  "effects": [
+    {
+      "kind": "network_read",
+      "when": "direct_rpc"
+    },
+    {
+      "kind": "local_read",
+      "when": "input_file"
+    },
+    {
+      "kind": "stdout_write",
+      "when": "execution"
+    },
+    {
+      "kind": "local_write",
+      "when": "status_file_or_flowctl_delivery_receipt_configured"
+    }
+  ],
+  "requirements": {
+    "protocol": "unknown",
+    "sdk": "v0.9.0",
+    "runtime": "unknown",
+    "identity": [
+      "network_id",
+      "chain_epoch"
+    ]
+  },
+  "limitations": [
+    "Counts represent SDK ledger-entry changes, not balances or applied token movements.",
+    "Best-effort runs can omit a ledger that cannot be read completely.",
+    "Imported XDR does not establish a chain epoch or source completeness."
+  ],
+  "conformance_refs": [
+    "ledger-change.reference-pipeline.v1"
+  ]
+}
