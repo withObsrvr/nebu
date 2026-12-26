@@ -21,6 +21,13 @@ Reference and community processors live in the [nebu processor registry](https:/
 
 Named after the Nebuchadnezzar from The Matrix: the vessel that carries data from on-chain truth to your applications.
 
+## Stellar CLI examples
+
+Replay three verified Testnet showcases. The examples check a contract
+payment, reconcile an issued test asset, and build a DuckDB and Parquet
+application index. See the [Examples review pages](docs/examples/index.html)
+and the [pinned setup](examples/showcase/README.md).
+
 ## What you can build
 
 nebu doesn't ship an indexer. It gives you the parts.

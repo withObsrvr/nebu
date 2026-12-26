@@ -74,5 +74,34 @@ output. The CLI's unused JSON projection placeholders are null. The
 verifier accounts for those two fields while requiring equality of all
 RPC-supplied fields.
 
+## Run all three demos
+
+Use a clean checkout of the registry commit from the tool lock. The
+showcases use registry origins built from that exact revision.
+
+```bash
+git clone https://github.com/withObsrvr/nebu-processor-registry.git "$work/registry"
+git -C "$work/registry" switch --detach 8fafc3deeaff3c049628ad12662ef9f060151e11
+for processor in token-transfer contract-events; do
+  (cd "$work/registry/processors/$processor" &&
+    GOBIN="$NEBU_SHOWCASE_BIN_DIR" GOWORK=off go install "./cmd/$processor")
+done
+duck_asset=duckdb_cli-linux-amd64.zip
+curl -fSL --max-time 120   "https://github.com/duckdb/duckdb/releases/download/v1.4.3/$duck_asset"   -o "$work/$duck_asset"
+(
+  cd "$work"
+  printf '%s  %s\n' 7a9e36141a71a353f54dfbeed607a5218c3425ce2d417610da08443259a12f7c "$duck_asset"     | sha256sum -c -
+  python3 -m zipfile -e "$duck_asset" "$NEBU_SHOWCASE_BIN_DIR"
+  chmod +x "$NEBU_SHOWCASE_BIN_DIR/duckdb"
+)
+just showcase-all fixture ./showcase-results
+```
+
+The three fixture runs are independent. Testnet generation is opt-in in
+each tutorial and requires explicit approval. The existing docs job
+validates generated Examples pages and links. For the exact rendered
+commands with the pinned binaries installed, run
+`just showcase-site-smoke` inside a loopback-only network namespace.
+
 See the [D0 baseline](BASELINE.md), [tool and source pins](versions.lock.json),
 and [recorded evidence](fixtures/d0-evidence/verification.json).

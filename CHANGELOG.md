@@ -8,6 +8,10 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Three runnable Stellar CLI interoperability examples cover a contract payment,
+  test treasury reconciliation, and a local DuckDB application index. The existing
+  docs site includes verified replay commands and captured results.
+
 - Optional Stellar CLI v30.1.0 adapters preserve captured raw ledger XDR and
   expose RPC event evidence in a separate NDJSON contract.
 - `nebu capabilities` supports offline search, manifest and schema inspection,

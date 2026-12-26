@@ -337,3 +337,7 @@ showcase-all mode="fixture" out="showcase-results":
     just showcase-contract fixture {{ quote(out + "/contract") }}
     just showcase-treasury fixture {{ quote(out + "/treasury") }}
     just showcase-index fixture {{ quote(out + "/index") }}
+
+# Check the published example snippets by executing the rendered commands.
+showcase-site-smoke:
+    python3 scripts/check-showcase-website.py

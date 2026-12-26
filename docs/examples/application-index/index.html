@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Build a local application index · Nebu Examples</title>
+<link rel="stylesheet" href="../../assets/nebu.css">
+</head>
+<body id="top">
+<div class="layout">
+<nav class="sidebar" aria-label="Documentation">
+<a href="../../index.html" class="brand"><span class="brand__name">nebu</span></a>
+<nav aria-label="Product" class="sidebar__primary">
+<a class="sidebar__link" href="../../index.html">Docs</a>
+<a class="sidebar__link is-current" href="../../examples/" aria-current="true">Examples</a>
+<a class="sidebar__link" href="../../processors.html">Processors</a>
+<a class="sidebar__link" href="../../schemas.html">Schemas</a>
+</nav>
+<a class="sidebar__link" href="../../quickstart.html">Quickstart</a>
+<div class="stack gap-2"><div class="sidebar__title">Examples</div>
+<a class="sidebar__link" href="../../examples/contract-verification/">Verify a smart contract payment</a><a class="sidebar__link" href="../../examples/treasury-reconciliation/">Reconcile treasury payments</a><a class="sidebar__link" href="../../examples/application-index/">Build a local application index</a>
+</div>
+<a class="sidebar__link" href="https://github.com/withObsrvr/nebu">GitHub ↗</a>
+</nav>
+<main class="content">
+<section class="stack gap-16">
+<a href="../">All examples</a>
+<h1>Build a local application index</h1>
+<p class="lede">Turn a Soroban application&#x27;s events into a local DuckDB database and a verified Parquet export.</p>
+<p class="measure">An application database, a Parquet file, and exact query results.</p>
+</section>
+<section class="stack gap-12"><h2 id="why">Why Stellar CLI and Nebu?</h2>
+<p class="measure">Stellar CLI retrieves both full ledgers and a recorded event page. Nebu extracts and checks the two representations, then DuckDB makes the bounded data queryable.</p></section>
+<section class="stack gap-12"><h2 id="setup">Prerequisites</h2>
+<p class="measure">Linux x86_64, Stellar CLI v30.1.0, and the source build of merged Nebu G2. Pinned registry contract-events and token-transfer, DuckDB v1.4.3. Rust is required for fresh writes.
+ <a href="https://github.com/withObsrvr/nebu/blob/8491233b80ba7feb3a939395bf4109f7d5a6334b/examples/showcase/README.md">Install pinned tools</a> and <a href="https://github.com/withObsrvr/nebu/blob/8491233b80ba7feb3a939395bf4109f7d5a6334b/examples/showcase/versions.lock.json">check their versions</a>.</p>
+<p class="small muted">0.618 s for the recorded fixture run after setup. Fixture replay uses no wallet keys or external network.</p></section>
+<section class="stack gap-12"><h2 id="run">Run the example</h2>
+<p class="measure">From the <a href="https://github.com/withObsrvr/nebu/tree/8491233b80ba7feb3a939395bf4109f7d5a6334b/examples/showcase/application-index">tested source checkout</a>, set your binary directory as shown in setup, then run:</p>
+<div data-code class="code-block"><div class="code-block__head"><span class="code-block__label">Bash · fixture</span><button type="button" data-copy class="copy-btn">Copy</button></div><pre class="code-block__pre" data-showcase-run="fixture">result=&quot;$(mktemp -d)/app-index&quot;
+./examples/showcase/application-index/run.sh --mode fixture --out &quot;$result&quot;</pre></div>
+<div data-code class="code-block"><div class="code-block__head"><span class="code-block__label">Recorded fixture output</span><button type="button" data-copy class="copy-btn">Copy</button></div><pre class="code-block__pre">PASS: 3 applied events, 3 RPC observations, verified DuckDB and Parquet</pre></div>
+<p class="measure">Fresh Testnet runs use disposable test identities and an explicit approval flag. <a href="https://github.com/withObsrvr/nebu/blob/8491233b80ba7feb3a939395bf4109f7d5a6334b/examples/showcase/application-index/README.md">See the tested capture workflow and required limits</a>.</p>
+</section>
+<section class="stack gap-12"><h2 id="flow">How the pipeline works</h2>
+<p class="measure"><strong>Captured response → Stellar CLI → Nebu adapter → processor → local artifact</strong></p>
+<p class="measure">The full-ledger path preserves repeated event occurrences and checks them against native applied receipts. The event-page path stores source IDs separately and agrees on the shared transaction, contract, topic and value bytes.</p>
+<p class="measure">The runner invokes Stellar CLI against the captured RPC response and keeps the CLI stdout as <code class="ic">ledger.json</code>. Replay that same output through the adapter to check the saved byte stream:</p>
+<div data-code class="code-block"><div class="code-block__head"><span class="code-block__label">Bash · inspect the raw stage</span><button type="button" data-copy class="copy-btn">Copy</button></div><pre class="code-block__pre" data-showcase-run="inspect">adapter_out=&quot;$(mktemp -d)/ledgers.xdr&quot;
+&quot;$NEBU_SHOWCASE_BIN_DIR/stellar-ledger-adapter&quot; \
+  --input-format stellar-cli-ledger-json-v1 --network testnet \
+  --chain-epoch testnet-anchor-6459018-0717d1c8c10d417aa5c0fe34d2ed804b6efea65c46af9f7c974094666319d7f9 \
+  --expect-start 6459024 --expect-end 6459026 \
+  &lt; &quot;$result/ledger.json&quot; &gt; &quot;$adapter_out&quot;
+cmp &quot;$adapter_out&quot; &quot;$result/ledgers.xdr&quot;</pre></div>
+<p class="measure">Source scope: Testnet ledgers 6459024–6459026, captured December 26, 2026.
+ <a href="https://github.com/withObsrvr/nebu/tree/8491233b80ba7feb3a939395bf4109f7d5a6334b/examples/showcase/application-index/fixtures">Captured fixtures</a> · <a href="https://github.com/withObsrvr/nebu/blob/8491233b80ba7feb3a939395bf4109f7d5a6334b/examples/showcase/application-index/run.sh">Runner</a></p>
+</section>
+<section class="stack gap-12"><h2 id="inspect">Verify and explore results</h2>
+<p class="measure">Inspect <code class="ic">"$result/verification.json"</code> for checks and coverage.
+ <a href="https://github.com/withObsrvr/nebu/blob/8491233b80ba7feb3a939395bf4109f7d5a6334b/examples/showcase/application-index/expected/query-results.json">Download the recorded result</a>.</p>
+<div data-code class="code-block"><div class="code-block__head"><span class="code-block__label">Explore the local artifacts</span><button type="button" data-copy class="copy-btn">Copy</button></div><pre class="code-block__pre" data-showcase-run="inspect">&quot;$NEBU_SHOWCASE_BIN_DIR/duckdb&quot; -readonly &quot;$result/app.duckdb&quot; \
+  &quot;SELECT reference,count(*) FROM contract_events GROUP BY reference ORDER BY reference;&quot;
+&quot;$NEBU_SHOWCASE_BIN_DIR/duckdb&quot; -c \
+  &quot;SELECT ledger,reference FROM read_parquet(&#x27;$result/events.parquet&#x27;) ORDER BY ledger;&quot;</pre></div>
+
+</section>
+<section class="stack gap-12"><h2 id="scope">Scope and next steps</h2>
+<p class="measure">The RPC page has unknown coverage. For longer history use direct archive acquisition, Flowctl for durable ingestion, or Lake for certified historical datasets.</p>
+<p class="measure">For the raw framing and supported capture formats, see the
+ <a href="https://github.com/withObsrvr/nebu/blob/8491233b80ba7feb3a939395bf4109f7d5a6334b/docs/STELLAR_CLI_INTEROP.md">Stellar CLI interoperability guide</a>.</p>
+</section>
+</main>
+</div>
+<script src="../../assets/nebu.js"></script>
+</body>
+</html>

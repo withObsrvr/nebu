@@ -139,3 +139,5 @@ To stage and verify the matching binaries from a clean source checkout,
 run `scripts/stage-g2-artifacts.sh /absolute/new/staging-directory`. The
 script verifies the bundled snapshot, portable checksum inventory, v2
 descriptors and end-to-end pipeline. Staging is separate from discovery.
+
+Browse the [Stellar CLI examples](examples/index.html) for independently verified fixture workflows.

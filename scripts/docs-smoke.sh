@@ -14,6 +14,14 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export DUCKDB_AGENT_MODE=0
 cd "$ROOT"
 
+# Run the exact rendered commands when the caller has staged the pinned
+# binaries. The normal docs job always checks generation and links.
+if [[ -n "${NEBU_SHOWCASE_BIN_DIR:-}" ]]; then
+  python3 scripts/check-showcase-website.py
+else
+  python3 scripts/check-showcase-website.py --links-only
+fi
+
 NEBU_BIN="${NEBU_BIN:-$ROOT/bin/nebu}"
 TOKEN_TRANSFER_BIN="${TOKEN_TRANSFER_BIN:-$ROOT/bin/token-transfer}"
 CONTRACT_EVENTS_BIN="${CONTRACT_EVENTS_BIN:-$ROOT/bin/contract-events}"
