@@ -1,0 +1,32 @@
+[
+  {
+    "case": "events-varied",
+    "method": "getNetwork",
+    "params": {}
+  },
+  {
+    "case": "events-varied",
+    "method": "getEvents",
+    "params": {
+      "startLedger": 60200000,
+      "filters": [
+        {
+          "topics": [],
+          "contractIds": []
+        }
+      ],
+      "pagination": {
+        "limit": 3
+      }
+    }
+  },
+  {
+    "case": "events-varied",
+    "method": "getLedgerEntries",
+    "params": {
+      "keys": [
+        "AAAABgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQAAAAB"
+      ]
+    }
+  }
+]
