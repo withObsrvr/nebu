@@ -35,6 +35,24 @@ func RunProtoOriginCLI[T proto.Message](
 	config OriginConfig,
 	createProcessor func(networkPass string) ProtoOriginProcessor[T],
 ) {
+	runProtoOriginCLI(config, createProcessor, nil)
+}
+
+// RunProtoOriginWithCapabilities opts an origin into version 2 descriptions.
+// Bare --describe-json keeps the version 1 contract.
+func RunProtoOriginWithCapabilities[T proto.Message](
+	config OriginConfig,
+	createProcessor func(networkPass string) ProtoOriginProcessor[T],
+	capabilities OriginCapabilities,
+) {
+	runProtoOriginCLI(config, createProcessor, &capabilities)
+}
+
+func runProtoOriginCLI[T proto.Message](
+	config OriginConfig,
+	createProcessor func(networkPass string) ProtoOriginProcessor[T],
+	capabilities *OriginCapabilities,
+) {
 	var status *commandStatus
 	var (
 		rpcURL      string
@@ -298,7 +316,19 @@ func RunProtoOriginCLI[T proto.Message](
 	// Short-circuit into the describe-json protocol before cobra
 	// validates required flags. --describe-json must work even when
 	// mandatory processor flags are missing.
-	emitDescribeIfRequested(buildOriginEnvelope(rootCmd, config, descriptorOf[T]()))
+	description := buildOriginEnvelope(rootCmd, config, descriptorOf[T]())
+	if capabilities != nil {
+		rootCmd.Flags().String("manifest-version", "", "Select describe manifest version 1 or 2 (requires --describe-json)")
+		described, err := describeOriginCapabilities(os.Stdout, os.Args[1:], isDescribeJSONRequested(), description, *capabilities)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(nebuErrors.ExitCode(err))
+		}
+		if described {
+			os.Exit(0)
+		}
+	}
+	emitDescribeIfRequested(description)
 
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)

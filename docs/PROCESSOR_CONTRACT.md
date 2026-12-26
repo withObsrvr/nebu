@@ -73,6 +73,9 @@ continue with the next line.
 
 ## 3. Introspection: `--describe-json`
 
+The opt-in [capability manifest pilot](PROCESSOR_CAPABILITIES.md) documents the
+version selector for processors that publish a v2 manifest.
+
 Every processor MUST implement the `--describe-json` flag. Its invariants
 (normative, from [STABILITY.md](STABILITY.md)):
 

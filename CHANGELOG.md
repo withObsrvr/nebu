@@ -11,6 +11,9 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Terminal failures and cancellations in `nebu.status.v1` can include a
   machine-readable `diagnostic_code`. Structured status uses fixed failure
   messages and leaves detailed diagnostics on stderr.
+- `ledger-change-stats --describe-json --manifest-version 2` exposes a pilot
+  capability manifest with explicit stdin framing, output schema digest,
+  declared effects, and limitations. Bare `--describe-json` still emits v1.
 
 - Protobuf origin processors can opt into Flowctl bounded delivery. They use the assigned ledger range, require strict processing, and publish a source receipt after verifying full coverage and finishing stdout writes.
 
