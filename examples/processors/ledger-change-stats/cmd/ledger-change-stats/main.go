@@ -3,6 +3,7 @@ package main
 import (
 	ledger_change_stats "github.com/withObsrvr/nebu/examples/processors/ledger-change-stats"
 	changestatspb "github.com/withObsrvr/nebu/examples/processors/ledger-change-stats/proto"
+	"github.com/withObsrvr/nebu/examples/processors/ledger-change-stats/record"
 	"github.com/withObsrvr/nebu/pkg/processor/cli"
 )
 
@@ -13,7 +14,7 @@ func main() {
 		Name:        "ledger-change-stats",
 		Description: "Emit per-ledger created/updated/deleted change counts and change reasons",
 		Version:     version,
-		SchemaID:    "nebu.ledger_change_stats.v1",
+		SchemaID:    record.SchemaID,
 	}
 
 	cli.RunProtoOriginWithCapabilities(config, func(networkPass string) cli.ProtoOriginProcessor[*changestatspb.LedgerChangeStats] {
@@ -28,14 +29,6 @@ func main() {
 			"Best-effort runs can omit a ledger that cannot be read completely.",
 			"Imported XDR does not establish a chain epoch or source completeness.",
 		},
-		Fields: map[string]string{
-			"ledgerSequence":          "Stellar ledger sequence in the input",
-			"ledgerEntriesCreated":    "Number of created entries",
-			"ledgerEntriesUpdated":    "Number of updated entries",
-			"ledgerEntriesDeleted":    "Number of deleted entries",
-			"feeRelatedChanges":       "Number of SDK changes attributed to fees",
-			"txRelatedChanges":        "Number of SDK changes attributed to transactions",
-			"operationRelatedChanges": "Number of SDK changes attributed to operations",
-		},
+		Fields: record.Fields(), Evidence: []string{"ledger-change.reference-pipeline.v1"},
 	})
 }

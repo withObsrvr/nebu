@@ -18,7 +18,7 @@
     "flags": {"type": "array", "items": {"$ref": "#/$defs/flag"}},
     "execution": {
       "type": "object",
-      "required": ["modes", "determinism", "ordering", "state", "may_emit_zero", "max_record_bytes"],
+      "required": ["modes", "determinism", "ordering", "state", "may_emit_zero", "max_record_bytes", "cancellation", "retry"],
       "properties": {
         "modes": {"$ref": "#/$defs/nonemptyList"},
         "determinism": {"enum": ["deterministic", "conditional", "non_deterministic", "unknown"]},
@@ -26,7 +26,10 @@
         "ordering": {"$ref": "#/$defs/nonempty"},
         "state": {"$ref": "#/$defs/nonempty"},
         "may_emit_zero": {"type": "boolean"},
-        "max_record_bytes": {"type": ["integer", "null"], "minimum": 1}
+        "max_record_bytes": {"type": ["integer", "null"], "minimum": 1},
+        "commit": {"$ref": "#/$defs/nonempty"},
+        "cancellation": {"$ref": "#/$defs/nonempty"},
+        "retry": {"$ref": "#/$defs/nonempty"}
       },
       "if": {"properties": {"determinism": {"const": "conditional"}}},
       "then": {"required": ["determinism_conditions"]}
@@ -38,7 +41,8 @@
         "required": ["kind", "when"],
         "properties": {
           "kind": {"$ref": "#/$defs/nonempty"},
-          "when": {"$ref": "#/$defs/nonempty"}
+          "when": {"$ref": "#/$defs/nonempty"},
+          "destination_flag": {"type": "string", "pattern": "^--[a-z][a-z0-9-]*$"}
         }
       }
     },
@@ -52,7 +56,8 @@
         "identity": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/nonempty"}}
       }
     },
-    "limitations": {"$ref": "#/$defs/nonemptyList"}
+    "limitations": {"$ref": "#/$defs/nonemptyList"},
+    "conformance_refs": {"$ref": "#/$defs/nonemptyList"}
   },
   "$defs": {
     "nonempty": {"type": "string", "minLength": 1},
@@ -68,6 +73,7 @@
         "cardinality": {"enum": ["one", "many", "stream"]},
         "schema_digest": {"type": ["string", "null"], "pattern": "^sha256:[a-f0-9]{64}$"},
         "schema_definition": {"type": "object"},
+        "schema_mapping": {"enum": ["same_as_input"]},
         "requires": {"$ref": "#/$defs/nonemptyList"},
         "field_semantics": {"type": "object", "additionalProperties": {"$ref": "#/$defs/nonempty"}}
       },
@@ -83,6 +89,8 @@
         "required": {"type": "boolean"},
         "description": {"$ref": "#/$defs/nonempty"},
         "required_when": {"$ref": "#/$defs/nonempty"},
+        "default": {"type": "string"},
+        "environment": {"$ref": "#/$defs/nonempty"},
         "enum": {"$ref": "#/$defs/nonemptyList"},
         "conflicts": {"$ref": "#/$defs/nonemptyList"}
       }

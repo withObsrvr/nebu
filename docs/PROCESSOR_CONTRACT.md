@@ -44,6 +44,9 @@ it is deliberately small. The reference non-Go implementation is
 
 ## 2. Wire format
 
+Ledger origins may consume the existing [raw XDR ledger transport](LEDGER_TRANSPORT.md)
+from stdin or a file. Processor event streams use the JSON framing below.
+
 The pipe carries newline-delimited JSON (NDJSON):
 
 - One complete JSON object per line, terminated by `\n`, encoded UTF-8.

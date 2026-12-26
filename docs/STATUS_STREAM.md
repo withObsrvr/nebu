@@ -165,11 +165,13 @@ structured channel.
 |---|---|
 | `INVALID_ARGUMENT` | Typed invocation or configuration error |
 | `NOT_FOUND` | Typed missing/ambiguous item or range |
+| `INPUT_SCHEMA_MISMATCH` | Typed record presents an incompatible schema ID |
+| `RESOURCE_LIMIT` | An opted-in record reader exhausted its byte limit |
 | `INVALID_RECORD` | Raw origin input could not be read or decoded |
 | `TRUNCATED_STREAM` | A raw ledger began but the XDR decoder reached EOF mid-record |
 | `SOURCE_UNAVAILABLE` | Typed dependency or source failure |
 | `SOURCE_COVERAGE_GAP` | Typed strict-mode incomplete ledger failure |
-| `OUTPUT_WRITE_FAILED` | Fetch raw-output failure or transform output encoding/write failure |
+| `OUTPUT_WRITE_FAILED` | Fetch or origin output failure, transform output failure, or typed file-sink write/close failure |
 | `CANCELLED` | Reported interruption |
 | `INTERNAL_ERROR` | Failure without a more specific typed category |
 

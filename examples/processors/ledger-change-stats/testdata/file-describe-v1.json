@@ -1,0 +1,37 @@
+{
+  "name": "ledger-change-file",
+  "type": "sink",
+  "version": "0.1.0",
+  "description": "Write validated ledger change summaries to a new JSON Lines file",
+  "schema": {
+    "id": "nebu.ledger_change_stats.v1"
+  },
+  "flags": [
+    {
+      "name": "out",
+      "type": "string",
+      "required": true,
+      "description": "New JSON Lines file path"
+    },
+    {
+      "name": "program-status",
+      "type": "string",
+      "required": false,
+      "description": "program status reporting: auto, always, or never (or set NEBU_PROGRAM_STATUS)",
+      "default": "auto"
+    },
+    {
+      "name": "quiet",
+      "type": "bool",
+      "required": false,
+      "description": "Suppress non-error output",
+      "default": "false"
+    },
+    {
+      "name": "status-file",
+      "type": "string",
+      "required": false,
+      "description": "write nebu.status.v1 NDJSON updates to a dedicated file (or set NEBU_STATUS_FILE)"
+    }
+  ]
+}

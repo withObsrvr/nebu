@@ -30,7 +30,7 @@
       "transport": "ndjson",
       "framing": "json.object-per-line.v1",
       "cardinality": "stream",
-      "schema_digest": "sha256:ff9c963ed1955498f0da00a1dc6370b71918f2f736ca60686745cc43c1f803a9",
+      "schema_digest": "sha256:7c225ea4687dd6072422cfc922866d8df89cd1c98ebffac8c73e906b5f75240b",
       "schema_definition": {
         "$defs": {
           "nebu.ledger_change_stats.LedgerChangeStats": {
@@ -77,14 +77,49 @@
           "_schema": {
             "const": "nebu.ledger_change_stats.v1"
           },
+          "feeRelatedChanges": {
+            "maximum": 4294967295,
+            "minimum": 0
+          },
+          "ledgerEntriesCreated": {
+            "maximum": 4294967295,
+            "minimum": 0
+          },
+          "ledgerEntriesDeleted": {
+            "maximum": 4294967295,
+            "minimum": 0
+          },
+          "ledgerEntriesUpdated": {
+            "maximum": 4294967295,
+            "minimum": 0
+          },
+          "ledgerSequence": {
+            "maximum": 4294967295,
+            "minimum": 0
+          },
           "network": {
             "type": "string"
+          },
+          "operationRelatedChanges": {
+            "maximum": 4294967295,
+            "minimum": 0
+          },
+          "txRelatedChanges": {
+            "maximum": 4294967295,
+            "minimum": 0
           }
         },
         "required": [
           "_schema",
           "_nebu_version",
-          "network"
+          "network",
+          "feeRelatedChanges",
+          "ledgerEntriesCreated",
+          "ledgerEntriesDeleted",
+          "ledgerEntriesUpdated",
+          "ledgerSequence",
+          "operationRelatedChanges",
+          "txRelatedChanges"
         ],
         "type": "object"
       },
@@ -104,7 +139,8 @@
       "name": "--end-ledger",
       "value_type": "uint32",
       "required": false,
-      "description": "End ledger sequence (0 for unbounded)"
+      "description": "End ledger sequence (0 for unbounded)",
+      "default": "0"
     },
     {
       "name": "--last",
@@ -113,7 +149,15 @@
       "description": "Process the most recent N ledgers instead of an explicit range (or set NEBU_LAST)",
       "conflicts": [
         "--start-ledger"
-      ]
+      ],
+      "environment": "NEBU_LAST"
+    },
+    {
+      "name": "--max-record-bytes",
+      "value_type": "int",
+      "required": false,
+      "description": "Maximum bytes per XDR ledger on stdin or in a file (0 uses the legacy decoder)",
+      "default": "0"
     },
     {
       "name": "--network",
@@ -129,7 +173,8 @@
       "enum": [
         "best-effort",
         "strict"
-      ]
+      ],
+      "environment": "NEBU_ON_LEDGER_ERROR"
     },
     {
       "name": "--program-status",
@@ -140,13 +185,15 @@
         "auto",
         "always",
         "never"
-      ]
+      ],
+      "environment": "NEBU_PROGRAM_STATUS"
     },
     {
       "name": "--quiet",
       "value_type": "bool",
       "required": false,
-      "description": "Suppress non-error output"
+      "description": "Suppress non-error output",
+      "default": "false"
     },
     {
       "name": "--rpc-url",
@@ -162,13 +209,15 @@
       "required_when": "direct_rpc_without_last",
       "conflicts": [
         "--last"
-      ]
+      ],
+      "default": "0"
     },
     {
       "name": "--status-file",
       "value_type": "string",
       "required": false,
-      "description": "write nebu.status.v1 NDJSON updates to a dedicated file (or set NEBU_STATUS_FILE)"
+      "description": "write nebu.status.v1 NDJSON updates to a dedicated file (or set NEBU_STATUS_FILE)",
+      "environment": "NEBU_STATUS_FILE"
     }
   ],
   "execution": {
@@ -187,7 +236,9 @@
     "ordering": "source_order",
     "state": "stateless_per_ledger",
     "may_emit_zero": true,
-    "max_record_bytes": null
+    "max_record_bytes": null,
+    "cancellation": "sigint_or_sigterm",
+    "retry": "replay_requires_reproducible_input"
   },
   "effects": [
     {
@@ -220,5 +271,8 @@
     "Counts represent SDK ledger-entry changes, not balances or applied token movements.",
     "Best-effort runs can omit a ledger that cannot be read completely.",
     "Imported XDR does not establish a chain epoch or source completeness."
+  ],
+  "conformance_refs": [
+    "ledger-change.reference-pipeline.v1"
   ]
 }

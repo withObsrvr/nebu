@@ -11,9 +11,13 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Terminal failures and cancellations in `nebu.status.v1` can include a
   machine-readable `diagnostic_code`. Structured status uses fixed failure
   messages and leaves detailed diagnostics on stderr.
-- `ledger-change-stats --describe-json --manifest-version 2` exposes a pilot
-  capability manifest with explicit stdin framing, output schema digest,
-  declared effects, and limitations. Bare `--describe-json` still emits v1.
+- The ledger change origin, filter and file sink are reference processors for
+  opt-in `--describe-json --manifest-version 2`, including typed ports, schema
+  digests and configured effects. Bare descriptors keep the v1 contract.
+- The reference processors expose opt-in record budgets and document
+  `stellar.lcm.concatenated-xdr.v1`, the existing raw wire format.
+- Origin output failures stop processing and propagate a nonzero result.
+  The shared status wrapper rejects paths that alias known data files.
 
 - Protobuf origin processors can opt into Flowctl bounded delivery. They use the assigned ledger range, require strict processing, and publish a source receipt after verifying full coverage and finishing stdout writes.
 

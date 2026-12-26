@@ -1,15 +1,16 @@
 package cli
 
 import (
-	"bufio"
-	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 
 	"github.com/spf13/cobra"
 	nebuErrors "github.com/withObsrvr/nebu/pkg/errors"
+	"github.com/withObsrvr/nebu/pkg/processor"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -42,7 +43,20 @@ type SinkFunc func(event map[string]interface{}) error
 // RunSinkCLI creates and executes a CLI for a sink processor.
 // Sink processors read JSON events from stdin and produce side effects (write to DB, files, etc).
 func RunSinkCLI(config SinkConfig, sinkFunc SinkFunc, flags func(*cobra.Command)) {
+	runSinkCLI(config, sinkFunc, flags, nil, nil)
+}
+
+// RunSinkWithCapabilities runs a typed terminal file sink. A rejected record
+// or callback error fails the run, even if earlier records were written.
+func RunSinkWithCapabilities(config SinkConfig, sinkFunc SinkFunc, flags func(*cobra.Command), capabilities NDJSONCapabilities, closeOutput func() error) {
+	runSinkCLI(config, sinkFunc, flags, &capabilities, closeOutput)
+}
+
+const legacySinkRecordLimit = 10 * 1024 * 1024
+
+func runSinkCLI(config SinkConfig, sinkFunc SinkFunc, flags func(*cobra.Command), capabilities *NDJSONCapabilities, closeOutput func() error) {
 	var quietMode bool
+	var recordLimit int
 	var status *commandStatus
 
 	// Build help text
@@ -54,7 +68,14 @@ func RunSinkCLI(config SinkConfig, sinkFunc SinkFunc, flags func(*cobra.Command)
 		Version: config.Version,
 		Long:    longHelp,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runSink(sinkFunc, quietMode, status)
+			if err := validateRecordLimit(recordLimit); err != nil {
+				return err
+			}
+			err := runSink(sinkFunc, quietMode, status, recordLimit, capabilities != nil)
+			if closeOutput != nil {
+				err = errors.Join(err, nebuErrors.WithDiagnostic(closeOutput(), nebuErrors.OutputWriteFailed))
+			}
+			return err
 		},
 	}
 
@@ -70,7 +91,22 @@ func RunSinkCLI(config SinkConfig, sinkFunc SinkFunc, flags func(*cobra.Command)
 	// Short-circuit into the describe-json protocol before cobra
 	// validates required flags. --describe-json must work even when
 	// mandatory processor flags are missing.
-	emitDescribeIfRequested(buildSinkEnvelope(rootCmd, config))
+	description := buildSinkEnvelope(rootCmd, config)
+	if capabilities != nil {
+		status.destinationFlag = strings.TrimPrefix(capabilities.DestinationFlag, "--")
+		addRecordLimit(rootCmd, &recordLimit, legacySinkRecordLimit, "Maximum bytes per input JSON record (0 uses the legacy scanner limit)")
+		described, err := describeCapabilities(rootCmd, os.Stdout, os.Args[1:], isDescribeJSONRequested(), func(flags []processor.DescribeFlag) (capabilityManifest, error) {
+			return buildNDJSONCapabilities(description, flags, *capabilities, recordLimit)
+		})
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(nebuErrors.ExitCode(err))
+		}
+		if described {
+			os.Exit(0)
+		}
+	}
+	emitDescribeIfRequested(description)
 
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -78,7 +114,7 @@ func RunSinkCLI(config SinkConfig, sinkFunc SinkFunc, flags func(*cobra.Command)
 	}
 }
 
-func runSink(sinkFunc SinkFunc, quietMode bool, status *commandStatus) error {
+func runSink(sinkFunc SinkFunc, quietMode bool, status *commandStatus, limit int, strict bool) error {
 	// Handle Ctrl+C
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
@@ -95,12 +131,7 @@ func runSink(sinkFunc SinkFunc, quietMode bool, status *commandStatus) error {
 		fmt.Fprintln(os.Stderr, "Reading events from stdin...")
 	}
 
-	scanner := bufio.NewScanner(os.Stdin)
-	// Increase buffer size to handle large events (contract invocations with many args/diagnostics)
-	// Default is 64KB, we set to 10MB
-	const maxTokenSize = 10 * 1024 * 1024 // 10MB
-	buf := make([]byte, maxTokenSize)
-	scanner.Buffer(buf, maxTokenSize)
+	scanner := ndjsonScanner(os.Stdin, legacySinkRecordLimit, limit)
 	eventCount := 0
 
 	for scanner.Scan() {
@@ -111,7 +142,10 @@ func runSink(sinkFunc SinkFunc, quietMode bool, status *commandStatus) error {
 
 		// Parse input event
 		var event map[string]interface{}
-		if err := json.Unmarshal([]byte(line), &event); err != nil {
+		if err := decodeNDJSON(line, &event, strict); err != nil {
+			if strict {
+				return nebuErrors.WithDiagnostic(err, nebuErrors.InvalidRecord)
+			}
 			if !quietMode {
 				fmt.Fprintf(os.Stderr, "Warning: failed to parse JSON: %v\n", err)
 			}
@@ -127,6 +161,9 @@ func runSink(sinkFunc SinkFunc, quietMode bool, status *commandStatus) error {
 		// accept a context; sinks that need cancellation should wire
 		// their own via package-level variables or closure capture.
 		if err := sinkFunc(event); err != nil {
+			if strict {
+				return err
+			}
 			if !quietMode {
 				fmt.Fprintf(os.Stderr, "[sink] warning: failed to process event: %v\n", err)
 			}
@@ -144,7 +181,7 @@ func runSink(sinkFunc SinkFunc, quietMode bool, status *commandStatus) error {
 	}
 
 	if err := scanner.Err(); err != nil {
-		return fmt.Errorf("error reading stdin: %w", err)
+		return ndjsonReadError(err)
 	}
 
 	if !quietMode {

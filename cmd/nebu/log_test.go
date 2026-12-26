@@ -82,3 +82,31 @@ func TestLogInfoStaysSilentUnderAnyQuiet(t *testing.T) {
 		t.Errorf("logInfo wrote %q under auto-quiet, want nothing", out)
 	}
 }
+
+func TestLegacyFetchConfigurationPrecedence(t *testing.T) {
+	for _, tc := range []struct{ key, environment, flag, fallback string }{
+		{"NEBU_RPC_URL", "https://env.invalid", "https://flag.invalid", "https://default.invalid"},
+		{"NEBU_NETWORK", "testnet", "pubnet", "default-network"},
+	} {
+		t.Run(tc.key, func(t *testing.T) {
+			t.Setenv(tc.key, tc.environment)
+			if got := getEnvOrFlag(tc.key, tc.flag, tc.fallback); got.Value != tc.environment || got.Source != tc.key {
+				t.Errorf("configured environment lost precedence: %+v", got)
+			}
+			t.Setenv(tc.key, "")
+			if got := getEnvOrFlag(tc.key, tc.flag, tc.fallback); got.Value != tc.flag {
+				t.Errorf("explicit flag lost precedence over default: %+v", got)
+			}
+			if got := getEnvOrFlag(tc.key, "", tc.fallback); got.Value != tc.fallback {
+				t.Errorf("default not selected without environment or flag: %+v", got)
+			}
+		})
+	}
+	t.Setenv("NEBU_RPC_AUTH", "fixture-environment")
+	if got := getAuthHeader([]string{"Authorization: fixture-argument"}); got != "fixture-argument" {
+		t.Errorf("explicit Authorization lost precedence")
+	}
+	if got := getAuthHeader(nil); got != "fixture-environment" {
+		t.Errorf("missing Authorization environment fallback")
+	}
+}

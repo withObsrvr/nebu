@@ -6,11 +6,13 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"unicode"
 
 	"github.com/spf13/cobra"
+	nebuErrors "github.com/withObsrvr/nebu/pkg/errors"
 	"github.com/withObsrvr/nebu/pkg/programstatus"
 	statusstream "github.com/withObsrvr/nebu/pkg/status"
 	"golang.org/x/term"
@@ -19,18 +21,21 @@ import (
 const programStatusFlagName = "program-status"
 
 type commandStatus struct {
-	app        string
-	mode       string
-	quiet      *bool
-	writer     io.Writer
-	isTerminal func() bool
-	canceled   bool
-	terminal   bool
-	statusPath string
-	statusFile *os.File
-	structured *statusstream.Writer
-	statusMu   sync.Mutex
-	statusErr  error
+	app             string
+	mode            string
+	quiet           *bool
+	writer          io.Writer
+	isTerminal      func() bool
+	canceled        bool
+	terminal        bool
+	statusPath      string
+	statusFile      *os.File
+	structured      *statusstream.Writer
+	statusMu        sync.Mutex
+	statusErr       error
+	recordLimit     int
+	inputFileArg    bool
+	destinationFlag string
 }
 
 func attachProgramStatus(cmd *cobra.Command, app string, quiet *bool) *commandStatus {
@@ -48,7 +53,7 @@ func attachProgramStatus(cmd *cobra.Command, app string, quiet *bool) *commandSt
 		if err := validateProgramStatusMode(status.mode); err != nil {
 			return err
 		}
-		if err := status.openStructured(); err != nil {
+		if err := status.openStructured(cmd, args); err != nil {
 			return err
 		}
 		status.writeOSC(programstatus.Working, "Running "+app)
@@ -137,20 +142,39 @@ func (s *commandStatus) writeOSC(state programstatus.State, message string) {
 	}
 }
 
-func (s *commandStatus) openStructured() error {
+func (s *commandStatus) openStructured(cmd *cobra.Command, args []string) error {
 	if s.statusPath == "" {
 		return nil
 	}
-	if statusInfo, err := os.Stat(s.statusPath); err == nil {
-		stdoutInfo, stdoutErr := os.Stdout.Stat()
-		if stdoutErr != nil {
-			return fmt.Errorf("inspect stdout: %w", stdoutErr)
-		}
-		if os.SameFile(statusInfo, stdoutInfo) {
-			return fmt.Errorf("--status-file must not refer to redirected stdout")
-		}
-	} else if !os.IsNotExist(err) {
+	statusInfo, err := os.Stat(s.statusPath)
+	if err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("inspect status file %q: %w", s.statusPath, err)
+	}
+	if statusInfo != nil {
+		for _, stream := range []struct {
+			name string
+			file *os.File
+		}{{"stdin", os.Stdin}, {"stdout", os.Stdout}} {
+			streamInfo, err := stream.file.Stat()
+			if err != nil {
+				return fmt.Errorf("inspect %s: %w", stream.name, err)
+			}
+			if os.SameFile(statusInfo, streamInfo) {
+				return fmt.Errorf("--status-file must not refer to redirected %s", stream.name)
+			}
+		}
+	}
+	if s.inputFileArg && len(args) == 1 && args[0] != "-" {
+		if err := s.checkStatusPath(statusInfo, args[0], "input file"); err != nil {
+			return err
+		}
+	}
+	if s.destinationFlag != "" {
+		if flag := cmd.Flags().Lookup(s.destinationFlag); flag != nil && flag.Value.String() != "" {
+			if err := s.checkStatusPath(statusInfo, flag.Value.String(), "--"+s.destinationFlag); err != nil {
+				return err
+			}
+		}
 	}
 	file, err := os.OpenFile(s.statusPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
 	if err != nil {
@@ -158,6 +182,25 @@ func (s *commandStatus) openStructured() error {
 	}
 	s.statusFile = file
 	s.structured = statusstream.NewWriter(file, s.app)
+	return nil
+}
+
+func (s *commandStatus) checkStatusPath(statusInfo os.FileInfo, other, label string) error {
+	statusPath, err := filepath.Abs(s.statusPath)
+	if err != nil {
+		return err
+	}
+	otherPath, err := filepath.Abs(other)
+	if err != nil {
+		return err
+	}
+	otherInfo, err := os.Stat(other)
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if statusPath == otherPath || (statusInfo != nil && otherInfo != nil && os.SameFile(statusInfo, otherInfo)) {
+		return nebuErrors.Usage(fmt.Errorf("--status-file and %s must refer to different files", label))
+	}
 	return nil
 }
 

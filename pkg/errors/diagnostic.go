@@ -9,15 +9,17 @@ import (
 type DiagnosticCode string
 
 const (
-	InvalidArgument   DiagnosticCode = "INVALID_ARGUMENT"
-	NotFound          DiagnosticCode = "NOT_FOUND"
-	InvalidRecord     DiagnosticCode = "INVALID_RECORD"
-	TruncatedStream   DiagnosticCode = "TRUNCATED_STREAM"
-	SourceUnavailable DiagnosticCode = "SOURCE_UNAVAILABLE"
-	SourceCoverageGap DiagnosticCode = "SOURCE_COVERAGE_GAP"
-	OutputWriteFailed DiagnosticCode = "OUTPUT_WRITE_FAILED"
-	Cancelled         DiagnosticCode = "CANCELLED"
-	InternalError     DiagnosticCode = "INTERNAL_ERROR"
+	InvalidArgument     DiagnosticCode = "INVALID_ARGUMENT"
+	InputSchemaMismatch DiagnosticCode = "INPUT_SCHEMA_MISMATCH"
+	NotFound            DiagnosticCode = "NOT_FOUND"
+	InvalidRecord       DiagnosticCode = "INVALID_RECORD"
+	TruncatedStream     DiagnosticCode = "TRUNCATED_STREAM"
+	SourceUnavailable   DiagnosticCode = "SOURCE_UNAVAILABLE"
+	SourceCoverageGap   DiagnosticCode = "SOURCE_COVERAGE_GAP"
+	OutputWriteFailed   DiagnosticCode = "OUTPUT_WRITE_FAILED"
+	Cancelled           DiagnosticCode = "CANCELLED"
+	ResourceLimit       DiagnosticCode = "RESOURCE_LIMIT"
+	InternalError       DiagnosticCode = "INTERNAL_ERROR"
 )
 
 type diagnosticError struct {
