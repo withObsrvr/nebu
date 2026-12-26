@@ -151,3 +151,30 @@ The `nebu` command and processor binaries built with `pkg/processor/cli` both
 support `--status-file` and `NEBU_STATUS_FILE`. Origin processors report ledger
 progress. Transforms and sinks report `events_processed`. These records use the
 same schema and lifecycle semantics as `nebu fetch`.
+
+## Terminal diagnostic codes
+
+New Nebu builds can add `diagnostic_code` to failed or cancelled status
+records emitted by the root CLI and the shared processor CLI helpers.
+Readers must accept an absent or unfamiliar code. Failure messages in
+the status file are fixed summaries. The human error remains on stderr,
+so any secrets in application or upstream error text stay out of this
+structured channel.
+
+| Code | Initial mapping |
+|---|---|
+| `INVALID_ARGUMENT` | Typed invocation or configuration error |
+| `NOT_FOUND` | Typed missing/ambiguous item or range |
+| `INVALID_RECORD` | Raw origin input could not be read or decoded |
+| `TRUNCATED_STREAM` | A raw ledger began but the XDR decoder reached EOF mid-record |
+| `SOURCE_UNAVAILABLE` | Typed dependency or source failure |
+| `SOURCE_COVERAGE_GAP` | Typed strict-mode incomplete ledger failure |
+| `OUTPUT_WRITE_FAILED` | Fetch raw-output failure or transform output encoding/write failure |
+| `CANCELLED` | Reported interruption |
+| `INTERNAL_ERROR` | Failure without a more specific typed category |
+
+The existing lifecycle, numeric exit codes and payload streams retain
+their meanings. The code reports the terminal condition, with no retry or
+coverage guarantee. Best-effort warnings are still governed by the existing
+processor policy. Binaries built with older helpers can omit the field.
+A missing terminal record still means completion is unknown.

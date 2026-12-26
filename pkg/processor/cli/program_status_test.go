@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -170,7 +171,12 @@ func TestCommandStructuredStatusCancellation(t *testing.T) {
 	quiet := false
 	var commandStatus *commandStatus
 	cmd := &cobra.Command{Use: "test", RunE: func(*cobra.Command, []string) error {
-		commandStatus.cancel()
+		var operations sync.WaitGroup
+		for range 8 {
+			operations.Go(func() { commandStatus.cancel() })
+		}
+		operations.Wait()
+		require.NoError(t, commandStatus.eventProgress(1))
 		return errors.New("should remain the command error")
 	}}
 	commandStatus = attachProgramStatus(cmd, "test-app", &quiet)
@@ -183,6 +189,28 @@ func TestCommandStructuredStatusCancellation(t *testing.T) {
 	require.Len(t, records, 2)
 	assert.Equal(t, programstatus.Working, records[0].State)
 	assert.Equal(t, programstatus.Idle, records[1].State)
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+	require.Contains(t, string(data), `"diagnostic_code":"CANCELLED"`)
+	require.NotContains(t, string(data), "should remain the command error")
+}
+
+func TestCommandStructuredStatusKeepsErrorDetailsOffSideChannel(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "status.ndjson")
+	quiet := true
+	runErr := nebuErrors.Usage(errors.New("bad option with private value"))
+	cmd := &cobra.Command{Use: "test", RunE: func(*cobra.Command, []string) error { return runErr }}
+	commandStatus := attachProgramStatus(cmd, "test-app", &quiet)
+	commandStatus.statusPath = path
+	cmd.SetArgs([]string{})
+
+	err := cmd.Execute()
+	require.ErrorIs(t, err, runErr)
+	require.Equal(t, 2, nebuErrors.ExitCode(err))
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+	require.Contains(t, string(data), `"diagnostic_code":"INVALID_ARGUMENT"`)
+	require.NotContains(t, string(data), "private value")
 }
 
 func TestCommandStructuredProgress(t *testing.T) {

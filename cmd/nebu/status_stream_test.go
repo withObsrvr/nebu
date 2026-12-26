@@ -206,7 +206,7 @@ func TestFinishStatusStreamStillReportsSuccessAndFailure(t *testing.T) {
 		wantState  programstatus.State
 	}{
 		{name: "success", wantState: programstatus.Done},
-		{name: "failure", commandErr: errors.New("boom"), wantState: programstatus.Error},
+		{name: "failure", commandErr: errors.New("backend returned a private value"), wantState: programstatus.Error},
 	}
 
 	for _, tt := range tests {
@@ -223,6 +223,12 @@ func TestFinishStatusStreamStillReportsSuccessAndFailure(t *testing.T) {
 			records := readStatusRecords(t, path)
 			require.Len(t, records, 1)
 			assert.Equal(t, tt.wantState, records[0].State)
+			if tt.commandErr != nil {
+				data, err := os.ReadFile(path)
+				require.NoError(t, err)
+				assert.Contains(t, string(data), `"diagnostic_code":"INTERNAL_ERROR"`)
+				assert.NotContains(t, string(data), "private value")
+			}
 		})
 	}
 }

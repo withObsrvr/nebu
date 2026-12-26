@@ -195,6 +195,7 @@ func TestProcessLedgerStreamRejectsATruncatedTrailingRecord(t *testing.T) {
 				newNetworkResolver(network.PublicNetworkPassphrase), policy)
 
 			require.Error(t, err, "a truncated record must not read as a clean end of stream")
+			assert.Equal(t, nebuErrors.TruncatedStream, nebuErrors.TerminalCode(err))
 			// Named by position so the operator knows how far the input got.
 			assert.ErrorContains(t, err, "ledger 2")
 			assert.Equal(t, []uint32{10}, origin.seen)

@@ -8,7 +8,6 @@ import (
 	"os"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"unicode"
 
 	"github.com/spf13/cobra"
@@ -25,7 +24,8 @@ type commandStatus struct {
 	quiet      *bool
 	writer     io.Writer
 	isTerminal func() bool
-	canceled   atomic.Bool
+	canceled   bool
+	terminal   bool
 	statusPath string
 	statusFile *os.File
 	structured *statusstream.Writer
@@ -55,23 +55,7 @@ func attachProgramStatus(cmd *cobra.Command, app string, quiet *bool) *commandSt
 		if err := status.writeStructured(statusstream.Record{State: programstatus.Working, Message: "Running " + app}); err != nil {
 			return errors.Join(err, status.closeStructured())
 		}
-		err := run(cmd, args)
-		switch {
-		case status.canceled.Load():
-			// cancel reports idle immediately, before forced-exit timers can fire.
-			err = errors.Join(err, context.Canceled)
-		case err == nil:
-			status.writeOSC(programstatus.Done, app+" finished")
-			err = errors.Join(err, status.writeStructured(statusstream.Record{State: programstatus.Done, Message: app + " finished"}))
-		case errors.Is(err, context.Canceled):
-			status.writeOSC(programstatus.Idle, app+" canceled")
-			err = errors.Join(err, status.writeStructured(statusstream.Record{State: programstatus.Idle, Message: app + " canceled"}))
-		default:
-			status.writeOSC(programstatus.Error, statusText(err.Error()))
-			err = errors.Join(err, status.writeStructured(statusstream.Record{State: programstatus.Error, Message: statusText(err.Error())}))
-		}
-		err = errors.Join(err, status.takeStatusError(), status.closeStructured())
-		return err
+		return status.finish(run(cmd, args))
 	}
 	return status
 }
@@ -81,10 +65,40 @@ func terminalFile(file *os.File) bool {
 }
 
 func (s *commandStatus) cancel() {
-	if s.canceled.CompareAndSwap(false, true) {
-		s.writeOSC(programstatus.Idle, s.app+" canceled")
-		s.recordStatusError(s.writeStructured(statusstream.Record{State: programstatus.Idle, Message: s.app + " canceled"}))
+	s.statusMu.Lock()
+	defer s.statusMu.Unlock()
+	if s.terminal {
+		return
 	}
+	s.canceled = true
+	s.terminal = true
+	s.writeOSC(programstatus.Idle, s.app+" canceled")
+	s.statusErr = s.structured.WriteFailure(context.Canceled)
+}
+
+func (s *commandStatus) finish(err error) error {
+	s.statusMu.Lock()
+	defer s.statusMu.Unlock()
+	switch {
+	case s.canceled:
+		// The signal handler can write the terminal record before forced exit.
+		err = errors.Join(err, context.Canceled)
+	case err == nil:
+		s.writeOSC(programstatus.Done, s.app+" finished")
+		s.statusErr = s.structured.Write(statusstream.Record{State: programstatus.Done, Message: s.app + " finished"})
+	default:
+		if errors.Is(err, context.Canceled) {
+			s.writeOSC(programstatus.Idle, s.app+" canceled")
+		} else {
+			s.writeOSC(programstatus.Error, statusText(err.Error()))
+		}
+		s.statusErr = s.structured.WriteFailure(err)
+	}
+	s.terminal = true
+	if s.statusErr != nil {
+		err = errors.Join(err, fmt.Errorf("write final structured status: %w", s.statusErr))
+	}
+	return errors.Join(err, s.closeStructuredLocked())
 }
 
 func programStatusDefault() string {
@@ -148,6 +162,12 @@ func (s *commandStatus) openStructured() error {
 }
 
 func (s *commandStatus) closeStructured() error {
+	s.statusMu.Lock()
+	defer s.statusMu.Unlock()
+	return s.closeStructuredLocked()
+}
+
+func (s *commandStatus) closeStructuredLocked() error {
 	if s.statusFile == nil {
 		return nil
 	}
@@ -161,7 +181,12 @@ func (s *commandStatus) closeStructured() error {
 }
 
 func (s *commandStatus) writeStructured(record statusstream.Record) error {
-	if s == nil || s.structured == nil {
+	if s == nil {
+		return nil
+	}
+	s.statusMu.Lock()
+	defer s.statusMu.Unlock()
+	if s.terminal {
 		return nil
 	}
 	if err := s.structured.Write(record); err != nil {
@@ -188,23 +213,6 @@ func (s *commandStatus) eventProgress(count uint64) error {
 	return s.writeStructured(statusstream.Record{
 		State: programstatus.Working, EventsProcessed: &count, Message: "Processing events",
 	})
-}
-
-func (s *commandStatus) recordStatusError(err error) {
-	if err == nil {
-		return
-	}
-	s.statusMu.Lock()
-	s.statusErr = errors.Join(s.statusErr, err)
-	s.statusMu.Unlock()
-}
-
-func (s *commandStatus) takeStatusError() error {
-	s.statusMu.Lock()
-	defer s.statusMu.Unlock()
-	err := s.statusErr
-	s.statusErr = nil
-	return err
 }
 
 func statusText(value string) string {

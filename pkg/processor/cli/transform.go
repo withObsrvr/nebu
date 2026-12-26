@@ -137,7 +137,7 @@ func runTransform(transformFunc TransformFunc, quietMode bool, status *commandSt
 
 		// Write transformed event
 		if err := encoder.Encode(transformed); err != nil {
-			return fmt.Errorf("failed to encode output: %w", err)
+			return nebuErrors.WithDiagnostic(fmt.Errorf("failed to encode output: %w", err), nebuErrors.OutputWriteFailed)
 		}
 
 		outputCount++

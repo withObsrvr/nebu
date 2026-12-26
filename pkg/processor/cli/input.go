@@ -121,12 +121,16 @@ func processLedgerStream(
 				reportCoverage(reporter.Coverage(ledgerCount))
 				return nil
 			}
-			return nebuErrors.XDRDecodeFailed(int(ledgerCount)+1, err)
+			return nebuErrors.WithDiagnostic(nebuErrors.XDRDecodeFailed(int(ledgerCount)+1, err), nebuErrors.InvalidRecord)
 		}
 
 		var ledger xdr.LedgerCloseMeta
 		if _, err := xdr.Unmarshal(reader, &ledger); err != nil {
-			return nebuErrors.XDRDecodeFailed(int(ledgerCount)+1, err)
+			code := nebuErrors.InvalidRecord
+			if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+				code = nebuErrors.TruncatedStream
+			}
+			return nebuErrors.WithDiagnostic(nebuErrors.XDRDecodeFailed(int(ledgerCount)+1, err), code)
 		}
 
 		// Attribute reports to this ledger before anything that can
