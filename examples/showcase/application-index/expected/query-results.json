@@ -1,0 +1,4 @@
+[
+	{"reference":"case1","payments":1,"principal_atomic":"12500000","fee_atomic":"100000"},
+	{"reference":"case2","payments":2,"principal_atomic":"25000000","fee_atomic":"200000"}
+]

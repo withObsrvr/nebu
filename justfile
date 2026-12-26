@@ -325,3 +325,15 @@ showcase-contract mode="fixture" out="showcase-contract-result":
 # Reconcile the real captured demo asset movements against synthetic records.
 showcase-treasury mode="fixture" out="showcase-treasury-result":
     ./examples/showcase/treasury-reconciliation/run.sh --mode {{ quote(mode) }} --out {{ quote(out) }}
+
+# Build the local application-event database and Parquet from captured Testnet data.
+showcase-index mode="fixture" out="showcase-index-result":
+    ./examples/showcase/application-index/run.sh --mode {{ quote(mode) }} --out {{ quote(out) }}
+
+# Replay all three showcases into separate new directories.
+showcase-all mode="fixture" out="showcase-results":
+    test {{ quote(mode) }} = fixture
+    mkdir -- {{ quote(out) }}
+    just showcase-contract fixture {{ quote(out + "/contract") }}
+    just showcase-treasury fixture {{ quote(out + "/treasury") }}
+    just showcase-index fixture {{ quote(out + "/index") }}
