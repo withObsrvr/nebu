@@ -87,10 +87,13 @@ for processor in token-transfer contract-events; do
     GOBIN="$NEBU_SHOWCASE_BIN_DIR" GOWORK=off go install "./cmd/$processor")
 done
 duck_asset=duckdb_cli-linux-amd64.zip
-curl -fSL --max-time 120   "https://github.com/duckdb/duckdb/releases/download/v1.4.3/$duck_asset"   -o "$work/$duck_asset"
+curl -fSL --max-time 120 \
+  "https://github.com/duckdb/duckdb/releases/download/v1.4.3/$duck_asset" \
+  -o "$work/$duck_asset"
 (
   cd "$work"
-  printf '%s  %s\n' 7a9e36141a71a353f54dfbeed607a5218c3425ce2d417610da08443259a12f7c "$duck_asset"     | sha256sum -c -
+  printf '%s  %s\n' 7a9e36141a71a353f54dfbeed607a5218c3425ce2d417610da08443259a12f7c "$duck_asset" \
+    | sha256sum -c -
   python3 -m zipfile -e "$duck_asset" "$NEBU_SHOWCASE_BIN_DIR"
   chmod +x "$NEBU_SHOWCASE_BIN_DIR/duckdb"
 )

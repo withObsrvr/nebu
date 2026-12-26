@@ -6,6 +6,7 @@ from html.parser import HTMLParser
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 from urllib.parse import unquote, urlsplit
 
@@ -16,6 +17,7 @@ DOCS = ROOT / "docs"
 GENERATOR = ROOT / "scripts/render-showcase-examples.py"
 spec = spec_from_file_location("showcase_pages", GENERATOR)
 pages = module_from_spec(spec)
+sys.dont_write_bytecode = True
 spec.loader.exec_module(pages)
 
 
