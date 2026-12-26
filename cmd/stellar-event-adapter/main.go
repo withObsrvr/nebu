@@ -20,15 +20,9 @@ func main() {
 		}
 		return
 	}
+	// Keep normal SIGINT/SIGTERM handling so a pipe blocked in a read or
+	// write cannot prevent process cancellation.
 	signal.Ignore(syscall.SIGPIPE)
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-	stopRead := context.AfterFunc(ctx, func() {
-		if err := os.Stdin.Close(); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-		}
-	})
-	defer stopRead()
 	format := flag.String("input-format", "", "required input format")
 	net := flag.String("network", "", "source network (required)")
 	epoch := flag.String("chain-epoch", "", "source epoch (required)")
@@ -38,7 +32,7 @@ func main() {
 		fmt.Fprintf(os.Stderr, "require --input-format %s, explicit network and chain epoch\n", stellarinterop.EventInput)
 		os.Exit(1)
 	}
-	if err := stellarinterop.AdaptEvents(ctx, os.Stdin, os.Stdout, stellarinterop.EventOptions{
+	if err := stellarinterop.AdaptEvents(context.Background(), os.Stdin, os.Stdout, stellarinterop.EventOptions{
 		Network: *net, Epoch: *epoch, MaxRecordBytes: *record,
 	}); err != nil {
 		fmt.Fprintln(os.Stderr, err)

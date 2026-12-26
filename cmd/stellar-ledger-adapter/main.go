@@ -22,17 +22,10 @@ func main() {
 		}
 		return
 	}
+	// Keep normal SIGINT/SIGTERM handling so a pipe blocked in a read or
+	// write cannot prevent process cancellation.
 	signal.Ignore(syscall.SIGPIPE)
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-	// Closing stdin releases a decoder blocked waiting for the next capture byte.
-	stopRead := context.AfterFunc(ctx, func() {
-		if err := os.Stdin.Close(); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-		}
-	})
-	defer stopRead()
-	if err := run(ctx); err != nil {
+	if err := run(context.Background()); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

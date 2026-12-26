@@ -77,4 +77,46 @@ PATH="$tmp/untrusted:$PATH" "$bin/nebu" capabilities describe stellar-ledger-ada
 PATH="$tmp/empty" "$bin/nebu" capabilities describe stellar-ledger-adapter >/dev/null
 test ! -e "$tmp/untrusted-ran"
 
+# Verify signal delivery while an inherited pipe is actually blocked.
+python3 - "$bin" "$tmp/capture.json" "$fixtures/events-varied.stdout" <<'PYTEST'
+import pathlib
+import select
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+root = pathlib.Path(sys.argv[1])
+ledger, events = map(pathlib.Path, sys.argv[2:])
+commands = (
+    ([root / "stellar-ledger-adapter", "--input-format", "stellar-cli-ledger-json-v1",
+      "--expect-start", "60200000", "--expect-end", "60200002"], ledger.read_bytes()),
+    ([root / "stellar-event-adapter", "--input-format", "stellar-cli-events-json-v1"],
+     events.read_bytes() * 2000),
+)
+for command, blocked_input in commands:
+    command += ["--network", "mainnet", "--chain-epoch", "fixture"]
+    with tempfile.TemporaryFile() as input_file:
+        input_file.write(blocked_input)
+        input_file.seek(0)
+        for reading in (True, False):
+            with subprocess.Popen(command, stdin=subprocess.PIPE if reading else input_file,
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
+                try:
+                    if reading:
+                        time.sleep(0.1)
+                    elif not select.select([proc.stdout], [], [], 5)[0]:
+                        raise AssertionError("adapter did not write")
+                    if proc.poll() is not None:
+                        raise AssertionError("adapter was expected to be blocked")
+                    proc.send_signal(signal.SIGTERM)
+                    if proc.wait(timeout=5) != -signal.SIGTERM:
+                        raise AssertionError("adapter did not terminate on SIGTERM")
+                finally:
+                    if proc.poll() is None:
+                        proc.kill()
+                        proc.wait()
+PYTEST
+
 echo "Stellar CLI capture replay, event evidence and metadata discovery passed"
