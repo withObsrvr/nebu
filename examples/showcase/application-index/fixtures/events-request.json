@@ -1,0 +1,17 @@
+{
+  "startLedger": 6459024,
+  "endLedger": 6459027,
+  "filters": [
+    {
+      "type": "contract",
+      "contractIds": [
+        "CDXANDDIQVY3WPM6S46AUUFT34TIZSA52VDNGYDEBYAQS5LMQT5ZXNAI"
+      ],
+      "topics": []
+    }
+  ],
+  "pagination": {
+    "limit": 12
+  },
+  "xdrFormat": "base64"
+}
