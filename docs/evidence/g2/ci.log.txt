@@ -1,0 +1,70 @@
+✓ All files are gofmt-clean
+go vet ./...
+mkdir -p bin
+go build -ldflags "-X github.com/withObsrvr/nebu/pkg/version.Version=v0.8.1-16-gebaa71d" -o bin/nebu ./cmd/nebu
+go build -v ./...
+github.com/withObsrvr/nebu/cmd
+github.com/withObsrvr/nebu/cmd/stellar-event-adapter
+github.com/withObsrvr/nebu/cmd/stellar-ledger-adapter
+github.com/withObsrvr/nebu/examples/simple_origin
+github.com/withObsrvr/nebu/examples/go-library/transaction-stats
+github.com/withObsrvr/nebu/examples/go-library/ledger-change-stats
+github.com/withObsrvr/nebu/examples/go_library_tx_stats
+github.com/withObsrvr/nebu/examples/go_library_change_stats
+github.com/withObsrvr/nebu/examples/processors/transaction-stats/cmd/transaction-stats
+github.com/withObsrvr/nebu/examples/processors/raw-contract-events/cmd/raw-contract-events
+github.com/withObsrvr/nebu/examples/processors/ledger-change-stats/cmd/ledger-change-file
+github.com/withObsrvr/nebu/examples/processors/ledger-change-stats/cmd/ledger-change-stats
+github.com/withObsrvr/nebu/examples/processors/ledger-change-stats/cmd/ledger-change-filter
+github.com/withObsrvr/nebu/examples/processors/checkpoint-entries/cmd/checkpoint-entries
+github.com/withObsrvr/nebu/cmd/nebu
+go test -race -short ./...
+?   	github.com/withObsrvr/nebu/cmd	[no test files]
+ok  	github.com/withObsrvr/nebu/cmd/nebu	(cached)
+?   	github.com/withObsrvr/nebu/cmd/stellar-event-adapter	[no test files]
+?   	github.com/withObsrvr/nebu/cmd/stellar-ledger-adapter	[no test files]
+?   	github.com/withObsrvr/nebu/examples/go-library/ledger-change-stats	[no test files]
+?   	github.com/withObsrvr/nebu/examples/go-library/transaction-stats	[no test files]
+?   	github.com/withObsrvr/nebu/examples/go_library_change_stats	[no test files]
+?   	github.com/withObsrvr/nebu/examples/go_library_tx_stats	[no test files]
+ok  	github.com/withObsrvr/nebu/examples/processors/checkpoint-entries	(cached)
+?   	github.com/withObsrvr/nebu/examples/processors/checkpoint-entries/cmd/checkpoint-entries	[no test files]
+ok  	github.com/withObsrvr/nebu/examples/processors/ledger-change-stats	(cached)
+?   	github.com/withObsrvr/nebu/examples/processors/ledger-change-stats/cmd/ledger-change-file	[no test files]
+?   	github.com/withObsrvr/nebu/examples/processors/ledger-change-stats/cmd/ledger-change-filter	[no test files]
+?   	github.com/withObsrvr/nebu/examples/processors/ledger-change-stats/cmd/ledger-change-stats	[no test files]
+?   	github.com/withObsrvr/nebu/examples/processors/ledger-change-stats/proto	[no test files]
+?   	github.com/withObsrvr/nebu/examples/processors/ledger-change-stats/record	[no test files]
+ok  	github.com/withObsrvr/nebu/examples/processors/raw-contract-events	(cached)
+?   	github.com/withObsrvr/nebu/examples/processors/raw-contract-events/cmd/raw-contract-events	[no test files]
+?   	github.com/withObsrvr/nebu/examples/processors/transaction-stats	[no test files]
+?   	github.com/withObsrvr/nebu/examples/processors/transaction-stats/cmd/transaction-stats	[no test files]
+?   	github.com/withObsrvr/nebu/examples/processors/transaction-stats/proto	[no test files]
+?   	github.com/withObsrvr/nebu/examples/simple_origin	[no test files]
+ok  	github.com/withObsrvr/nebu/internal/capabilityindex	(cached)
+ok  	github.com/withObsrvr/nebu/internal/stellarinterop	6.945s
+ok  	github.com/withObsrvr/nebu/pkg/errors	(cached)
+?   	github.com/withObsrvr/nebu/pkg/metrics	[no test files]
+ok  	github.com/withObsrvr/nebu/pkg/processor	(cached)
+ok  	github.com/withObsrvr/nebu/pkg/processor/cli	(cached)
+ok  	github.com/withObsrvr/nebu/pkg/processor/jsonschema	(cached)
+ok  	github.com/withObsrvr/nebu/pkg/processor/ledgerread	(cached)
+ok  	github.com/withObsrvr/nebu/pkg/programstatus	(cached)
+ok  	github.com/withObsrvr/nebu/pkg/registry	(cached)
+ok  	github.com/withObsrvr/nebu/pkg/runtime	(cached)
+ok  	github.com/withObsrvr/nebu/pkg/source	(cached)
+ok  	github.com/withObsrvr/nebu/pkg/source/internal/ledgerstream	(cached)
+ok  	github.com/withObsrvr/nebu/pkg/source/rpc	(cached)
+ok  	github.com/withObsrvr/nebu/pkg/source/storage	(cached)
+ok  	github.com/withObsrvr/nebu/pkg/status	(cached)
+ok  	github.com/withObsrvr/nebu/pkg/toid	(cached)
+?   	github.com/withObsrvr/nebu/pkg/version	[no test files]
+✓ Stable API surfaces match committed snapshots
+✓ go.work and go.mod agree on the toolchain (go1.26.12)
+python3 scripts/check-ledger-stream-owners.py
+✓ Ledger-stream construction is owned by pkg/source alone
+python3 scripts/check-discarded-errors.py
+every discarded error carries a reason (133 Go files scanned)
+3:16PM INF scanned ~2106021 bytes (2.11 MB) in 158ms
+3:16PM INF no leaks found
+✓ CI checks passed
