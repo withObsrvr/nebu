@@ -1,0 +1,32 @@
+{
+  "transaction": "9d75bdde69557ad23a516d0c37e491268f9cccead11f40b31adb491919dc0a62",
+  "contract": "CDXANDDIQVY3WPM6S46AUUFT34TIZSA52VDNGYDEBYAQS5LMQT5ZXNAI",
+  "ledger": 6459024,
+  "asset": "test XLM",
+  "unit": "atomic",
+  "decimals": 7,
+  "expected": {
+    "reference": "case1",
+    "payer": "GDYOFQDCDBDNXGRRR4L3SXTF3BU5FZ5DUXSDYSFH4UAZTB5UUIPH43EE",
+    "merchant": "GBRKMR625AVCUAPP7HMCWA5FQRDYIBLA2G5RDKND6HJJORAJIAAFFQP3",
+    "fee_recipient": "GAQAIL2MQ2FPWGQ7X2XNVMGCZNIVKHG3KTCWPCI4ZVMCHNA7UJSMPZND",
+    "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "principal": "12500000",
+    "fee": "100000"
+  },
+  "observed": {
+    "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "fee": "100000",
+    "fee_recipient": "GAQAIL2MQ2FPWGQ7X2XNVMGCZNIVKHG3KTCWPCI4ZVMCHNA7UJSMPZND",
+    "merchant": "GBRKMR625AVCUAPP7HMCWA5FQRDYIBLA2G5RDKND6HJJORAJIAAFFQP3",
+    "payer": "GDYOFQDCDBDNXGRRR4L3SXTF3BU5FZ5DUXSDYSFH4UAZTB5UUIPH43EE",
+    "principal": "12500000",
+    "reference": "case1"
+  },
+  "counter": {
+    "before": 0,
+    "after": 1
+  },
+  "network_fee_atomic": "16274",
+  "status": "pass"
+}
