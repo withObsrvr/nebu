@@ -108,6 +108,7 @@ ENVIRONMENT:
 	rootCmd.AddCommand(newNewCmd())
 	rootCmd.AddCommand(newListCmd())
 	rootCmd.AddCommand(newDescribeCmd())
+	rootCmd.AddCommand(newCapabilitiesCmd())
 	rootCmd.AddCommand(newResumeCmd())
 	markUsageErrors(rootCmd)
 	return rootCmd
