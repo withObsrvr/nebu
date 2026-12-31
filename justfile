@@ -317,3 +317,7 @@ showcase-smoke out:
 # Verify the D0 showcase path and fixture failure handling offline.
 showcase-test:
     python3 -m unittest discover -s examples/showcase/tests
+
+# Verify an applied contract payment using the captured fixture by default.
+showcase-contract mode="fixture" out="showcase-contract-result":
+    ./examples/showcase/contract-verification/run.sh --mode {{ quote(mode) }} --out {{ quote(out) }}

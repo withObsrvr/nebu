@@ -112,7 +112,7 @@ def ndjson(path):
     return [json.loads(line) for line in path.read_bytes().splitlines()]
 
 
-def verify_raw(response, capture, raw, start, end):
+def verify_raw(response, capture, raw, start, end, expected_sha=None):
     rows = response["result"]["ledgers"]
     # v30.1.0's JSON serializer inserts null for the two unused JSON-XDR
     # projections. Every supplied RPC value must still compare exactly.
@@ -125,7 +125,7 @@ def verify_raw(response, capture, raw, start, end):
     need({**capture, "ledgers": compared} == response["result"], "CLI changed the recorded RPC payload")
     need([row["sequence"] for row in rows] == list(range(start, end + 1)), "captured ledger range has a gap")
     expected = b"".join(base64.b64decode(row["metadataXdr"], validate=True) for row in rows)
-    need(digest(expected) == FIXTURE["lcm_sha256"], "fixture XDR oracle mismatch")
+    need(digest(expected) == (expected_sha or FIXTURE["lcm_sha256"]), "fixture XDR oracle mismatch")
     need(raw == expected, "adapter output differs from captured metadata bytes")
 
 
