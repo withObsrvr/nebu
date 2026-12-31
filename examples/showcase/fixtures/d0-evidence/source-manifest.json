@@ -1,0 +1,43 @@
+{
+  "provider": "public Stellar Testnet RPC, G2 traced capture",
+  "capture_date_utc": "2026-12-26",
+  "mode": "fixture",
+  "rpc_response_sha256": "c2adc74959a9ca149cd92ffd9733d97c93ef7546a9996a42e917687ceaa20281",
+  "rpc_calls": [
+    {
+      "method": "getLedgers",
+      "params": {
+        "startLedger": 6458381,
+        "pagination": {
+          "limit": 2
+        },
+        "xdrFormat": "base64"
+      }
+    }
+  ],
+  "headers": [
+    {
+      "sequence": 6458381,
+      "hash": "68894fefbc187c24301cb6ba0a8dc0f26172775c05873f879ff2b1d11dff5231"
+    },
+    {
+      "sequence": 6458382,
+      "hash": "7b543f27afb85e3dc5092609c2a6bceb7390a8e1b49f254775a0f32ced767b79"
+    }
+  ],
+  "identity_basis": "G2 Testnet passphrase and Horizon header anchor; replay is loopback-only",
+  "network_id": "cee0302d59844d32bdca915c8203dd44b33fbb7edc19051ea37abedf28ecd472",
+  "chain_epoch": "testnet-anchor-6458381-68894fefbc187c24301cb6ba0a8dc0f26172775c05873f879ff2b1d11dff5231",
+  "requested": [
+    6458381,
+    6458382
+  ],
+  "observed": [
+    6458381,
+    6458382
+  ],
+  "lcm": {
+    "sha256": "0ea06e2fb47a2bf0f5fd1af263e33c1507a9ff916ad56a8462e9d859f3774efe",
+    "bytes": 916096
+  }
+}

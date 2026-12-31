@@ -305,3 +305,15 @@ api-check:
         exit 1
     fi
     echo "✓ Stable API surfaces match committed snapshots"
+
+# Check the pinned developer showcase dependencies without network access.
+showcase-doctor:
+    ./examples/showcase/common/doctor.sh
+
+# Run the pinned CLI and Nebu against the captured G2 Testnet response.
+showcase-smoke out:
+    python3 examples/showcase/common/showcase.py smoke --out {{ quote(out) }}
+
+# Verify the D0 showcase path and fixture failure handling offline.
+showcase-test:
+    python3 -m unittest discover -s examples/showcase/tests

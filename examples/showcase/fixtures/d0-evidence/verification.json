@@ -1,0 +1,111 @@
+{
+  "_schema": "nebu.showcase.verification.v1",
+  "example": "d0-smoke",
+  "mode": "fixture",
+  "pins": {
+    "platform": "Linux x86_64",
+    "stellar_cli": {
+      "version": "30.1.0",
+      "revision": "91ab0ef30cfe5c01264433970f496d54fac70b7a",
+      "asset": "stellar-cli-30.1.0-x86_64-unknown-linux-gnu.tar.gz",
+      "asset_sha256": "3b63e324c205273d06bced9a629b8b797b39bd160c75badfc261cebf0fcba67b",
+      "executable_sha256": "80ee0fe5a35231b96c0399917bca8b63f4cc0276f2e10b8adabbb7c06ac49afe"
+    },
+    "nebu": {
+      "commit": "68b0f64316fc6bfc0d6718790ca8e5c55896ccf8",
+      "go": "go1.26.12",
+      "stellar_sdk": "v0.9.0",
+      "snapshot_sha256": "aece4b84c55002f1f78c96cda51f9728a7821f91a3624ef38132aa507b04e825"
+    },
+    "registry": {
+      "commit": "8fafc3deeaff3c049628ad12662ef9f060151e11",
+      "module_version": "v0.0.0-20261214163202-8fafc3deeaff"
+    },
+    "d0_fixture": {
+      "rpc_response_sha256": "c2adc74959a9ca149cd92ffd9733d97c93ef7546a9996a42e917687ceaa20281",
+      "lcm_sha256": "0ea06e2fb47a2bf0f5fd1af263e33c1507a9ff916ad56a8462e9d859f3774efe",
+      "network_id": "cee0302d59844d32bdca915c8203dd44b33fbb7edc19051ea37abedf28ecd472",
+      "chain_epoch": "testnet-anchor-6458381-68894fefbc187c24301cb6ba0a8dc0f26172775c05873f879ff2b1d11dff5231",
+      "start": 6458381,
+      "end": 6458382
+    }
+  },
+  "oracle": "g2-traced-testnet-v1",
+  "coverage": "complete_for_captured_range",
+  "execution": "success",
+  "validation": "passed",
+  "result": "records",
+  "warnings": [
+    "Coverage applies only to the captured range and reference processor."
+  ],
+  "schemas": {
+    "output": "nebu.ledger_change_stats.v1",
+    "adapter_manifest": "sha256:ee2cd5449107e68584c8520111151c6c1bdf6aa8550933fcff60158eed78a25f"
+  },
+  "counts": {
+    "ledgers": 2,
+    "output_rows": 2
+  },
+  "requested_range": [
+    6458381,
+    6458382
+  ],
+  "observed_range": [
+    6458381,
+    6458382
+  ],
+  "stage_exit_codes": {
+    "stellar": 0,
+    "adapter": 0,
+    "nebu": 0,
+    "origin": 0
+  },
+  "checks": {
+    "recorded_rpc_request": "passed",
+    "captured_range_and_raw_byte_parity": "passed",
+    "processor_schema_identity_and_bounds": "passed"
+  },
+  "seconds": 0.336,
+  "artifacts": {
+    "adapter.json": {
+      "sha256": "6331b3beaad7b2638d82261d6c0e315815f79425f2c0e1b5562d0c28a12186aa",
+      "bytes": 591
+    },
+    "adapter.stderr": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "capability.json": {
+      "sha256": "2caa24cfdb30f872faebb0705617afa80d8c3819d837a5751dca0c326e8a4055",
+      "bytes": 3149
+    },
+    "ledger-stats.ndjson": {
+      "sha256": "54bde6792d91fe9c92ea5d9eeb4bad1f77999924890f8d11e04263a839c56d59",
+      "bytes": 602
+    },
+    "ledger.json": {
+      "sha256": "bae8eebf7c2e3787c16e012fcccc4889c6101aec7e4a4f21400467aa059da10a",
+      "bytes": 1223269
+    },
+    "ledgers.xdr": {
+      "sha256": "0ea06e2fb47a2bf0f5fd1af263e33c1507a9ff916ad56a8462e9d859f3774efe",
+      "bytes": 916096
+    },
+    "nebu.stderr": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "origin.stderr": {
+      "sha256": "d909688e6a7970902d53f5232fc0c2cca6a8e517dc9dd407e832e4cca592cfb0",
+      "bytes": 49
+    },
+    "source-manifest.json": {
+      "sha256": "be2d923911b2f3c6a1768b4e8548ef2fe2766b6d57c0798d5193377d32b48b7b",
+      "bytes": 1184
+    },
+    "stellar.stderr": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  }
+}
